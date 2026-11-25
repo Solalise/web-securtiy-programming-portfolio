@@ -1,5 +1,10 @@
 import { Schema, model, models, type InferSchemaType } from "mongoose";
 
+const text = { type: String, trim: true, default: "", maxlength: 6000 };
+const stepSchema = new Schema({ title: { ...text, required: true, maxlength: 160 }, description: text, image: text, link: text }, { _id: false });
+const problemSchema = new Schema({ title: { ...text, required: true, maxlength: 160 }, situation: text, cause: text, solution: text, result: text, learned: text, before: text, after: text, image: text, link: text }, { _id: false });
+const securitySchema = new Schema({ title: { ...text, required: true, maxlength: 160 }, purpose: text, defense: text, method: text, result: text, evidence: text, link: text, status: { type: String, enum: ["pending", "verified", "not-applicable", "issue"], default: "pending" } }, { _id: false });
+
 const projectSchema = new Schema(
   {
     slug: { type: String, required: true, trim: true, unique: true },
@@ -20,6 +25,9 @@ const projectSchema = new Schema(
     teamSize: { type: String, trim: true },
     status: { type: String, required: true, trim: true },
     featured: { type: Boolean, required: true, default: false },
+    developmentSteps: { type: [stepSchema], default: [] },
+    problemRecords: { type: [problemSchema], default: [] },
+    securityChecks: { type: [securitySchema], default: [] },
   },
   {
     timestamps: true,

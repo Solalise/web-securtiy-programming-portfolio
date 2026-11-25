@@ -71,7 +71,7 @@ export async function ensureInitialAdmin(): Promise<void> {
 export async function getAdminByEmail(
   email: string,
 ): Promise<AdminCredentialsRecord | null> {
-  await ensureInitialAdmin();
+  await connectDB();
 
   return AdminUser.findOne({ email: email.trim().toLowerCase() })
     .select("+passwordHash")

@@ -17,62 +17,27 @@ type HydratedExperience = HydratedDocument<ExperienceDocument>;
 
 export class ExperienceNotFoundError extends Error {}
 
-let categoryMigration: Promise<void> | null = null;
-let seedPromise: Promise<void> | null = null;
-
-async function migrateLegacyCategories(): Promise<void> {
-  categoryMigration ??= ExperienceModel.collection.updateMany(
-    { category: "development" as ExperienceCategory },
-    { $set: { category: "general" } },
-  ).then(() => undefined).catch((error: unknown) => {
-    categoryMigration = null;
-    throw error;
-  });
-  await categoryMigration;
-}
-
-async function seedExperiencesIfEmpty(): Promise<void> {
-  if (!seedPromise) {
-    seedPromise = (async () => {
-      await connectDB();
-      await ExperienceModel.bulkWrite(
-        initialExperiences.map((experience) => ({
-          updateOne: {
-            filter: { title: experience.title },
-            update: { $setOnInsert: experience },
-            upsert: true,
-          },
-        })),
-      );
-    })().catch((error: unknown) => {
-      seedPromise = null;
-      throw error;
-    });
-  }
-  await seedPromise;
-}
-
 function toExperience(document: HydratedExperience): Experience {
   const seeded = initialExperiences.find((item) => item.title === document.title);
   const detailOverride = experienceDetailOverrides[document.title];
   return {
     id: document._id.toString(),
     title: document.title,
-    category: document.category,
-    summary: seeded?.summary ?? document.summary,
-    organization: seeded?.organization ?? (document.organization || undefined),
-    environment: detailOverride?.environment ?? seeded?.environment ?? (document.environment || undefined),
-    status: detailOverride?.status ?? seeded?.status ?? document.status ?? "completed",
+    category: (document.category as string) === "development" ? "general" : document.category,
+    summary: document.summary || seeded?.summary || "",
+    organization: document.organization || seeded?.organization || undefined,
+    environment: document.environment || detailOverride?.environment || seeded?.environment || undefined,
+    status: document.status ?? detailOverride?.status ?? seeded?.status ?? "completed",
     startDate: document.startDate || undefined,
     endDate: document.endDate || undefined,
-    technologies: detailOverride?.technologies ?? seeded?.technologies ?? [...document.technologies],
-    overview: seeded?.overview ?? document.overview,
-    roleAndObjectives: seeded?.roleAndObjectives ?? (document.roleAndObjectives || undefined),
-    process: seeded?.process ?? (document.process || undefined),
-    problemsAndSolutions: seeded?.problemsAndSolutions ?? (document.problemsAndSolutions || undefined),
-    resultsAndLearnings: seeded?.resultsAndLearnings ?? (document.resultsAndLearnings || undefined),
-    results: seeded?.results ?? (document.results || undefined),
-    learnings: seeded?.learnings ?? (document.learnings || undefined),
+    technologies: document.technologies.length ? [...document.technologies] : detailOverride?.technologies ?? seeded?.technologies ?? [],
+    overview: document.overview || seeded?.overview || "",
+    roleAndObjectives: document.roleAndObjectives || seeded?.roleAndObjectives || undefined,
+    process: document.process || seeded?.process || undefined,
+    problemsAndSolutions: document.problemsAndSolutions || seeded?.problemsAndSolutions || undefined,
+    resultsAndLearnings: document.resultsAndLearnings || seeded?.resultsAndLearnings || undefined,
+    results: document.results || seeded?.results || undefined,
+    learnings: document.learnings || seeded?.learnings || undefined,
     detailSections: detailOverride?.detailSections,
     images: [...document.images],
     references: document.references.map((reference) => ({
@@ -92,39 +57,34 @@ function toAdminExperience(document: HydratedExperience): AdminExperience {
 export async function getExperiences(
   category?: ExperienceCategory,
 ): Promise<Experience[]> {
-  await seedExperiencesIfEmpty();
-  await migrateLegacyCategories();
-  const filter = category ? { category } : {};
-  const documents = await ExperienceModel.find(filter)
+  await connectDB();
+  const documents = await ExperienceModel.find()
     .sort({ startDate: -1, createdAt: -1 })
     .exec();
-  return documents.map(toExperience);
+  return documents.map(toExperience).filter(item => !category || item.category === category);
 }
 
 export async function getFeaturedExperiences(): Promise<Experience[]> {
-  await seedExperiencesIfEmpty();
-  await migrateLegacyCategories();
+  await connectDB();
   const documents = await ExperienceModel.find({ featured: true })
     .sort({ updatedAt: -1 })
     .exec();
   const order: ExperienceCategory[] = ["activity", "security", "general"];
   return order.flatMap((category) => {
-    const item = documents.find((document) => document.category === category);
+    const item = documents.find((document) => (document.category === category || (category === "general" && (document.category as string) === "development")));
     return item ? [toExperience(item)] : [];
   });
 }
 
 export async function getExperience(id: string): Promise<Experience | null> {
   if (!isValidObjectId(id)) return null;
-  await seedExperiencesIfEmpty();
-  await migrateLegacyCategories();
+  await connectDB();
   const document = await ExperienceModel.findById(id).exec();
   return document ? toExperience(document) : null;
 }
 
 export async function getAdminExperiences(): Promise<AdminExperience[]> {
-  await seedExperiencesIfEmpty();
-  await migrateLegacyCategories();
+  await connectDB();
   const documents = await ExperienceModel.find()
     .sort({ updatedAt: -1 })
     .exec();
@@ -133,8 +93,7 @@ export async function getAdminExperiences(): Promise<AdminExperience[]> {
 
 export async function getAdminExperience(id: string): Promise<AdminExperience | null> {
   if (!isValidObjectId(id)) return null;
-  await seedExperiencesIfEmpty();
-  await migrateLegacyCategories();
+  await connectDB();
   const document = await ExperienceModel.findById(id).exec();
   return document ? toAdminExperience(document) : null;
 }

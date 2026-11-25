@@ -80,13 +80,13 @@ function actualRecords(projects: Project[], experiences: Experience[], today: st
   for (const project of projects) {
     const date = recordDate(project.period, project.createdAt);
     if (!date || date > today) continue;
-    records.set(`project:${project.id}`, { key: `project:${project.id}`, date, title: project.title, description: project.summary, technologies: project.techStack, type: "project", href: `/projects/${project.id}` });
+    records.set(`project:${project.id}`, { key: `project:${project.id}`, date, title: project.title, description: [project.summary, ...project.learned].filter(Boolean).join("\n"), technologies: project.techStack, type: "project", href: `/projects/${project.id}` });
   }
   for (const experience of experiences) {
     const date = recordDate(experience.startDate, experience.createdAt);
     if (!date || date > today) continue;
     const type: GrowthPointType = experience.category === "activity" ? "activity" : "lab";
-    records.set(`experience:${experience.id}`, { key: `experience:${experience.id}`, date, title: experience.title, description: experience.summary, technologies: experience.technologies, type, href: `/experiences/${experience.id}` });
+    records.set(`experience:${experience.id}`, { key: `experience:${experience.id}`, date, title: experience.title, description: [experience.summary, experience.resultsAndLearnings || experience.learnings].filter(Boolean).join("\n"), technologies: experience.technologies, type, href: `/experiences/${experience.id}` });
   }
   return [...records.values()].sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key));
 }
@@ -109,54 +109,27 @@ export function buildGrowthJourney(
     anchor.linkedExperienceId ? `experience:${anchor.linkedExperienceId}` : "",
   ]).filter(Boolean));
 
-  const points: GrowthChartPoint[] = anchors.map((anchor) => {
-    const linkedKey = anchor.linkedProjectId ? `project:${anchor.linkedProjectId}` : anchor.linkedExperienceId ? `experience:${anchor.linkedExperienceId}` : null;
-    const linked = linkedKey ? recordMap.get(linkedKey) : undefined;
-    const periodEntries = records.filter((record) => record.date.slice(0, 7) === anchor.date.slice(0, 7)).map(recordEntry);
-    if (linked && !periodEntries.some((entry) => entry.key === linked.key)) periodEntries.push(recordEntry(linked));
-    return {
-      id: `anchor:${anchor.id}`,
-      date: anchor.date,
-      label: anchor.date.slice(0, 7).replace("-", "."),
-      title: anchor.title,
-      description: anchor.description,
-      growthValue: anchor.growthValue,
-      type: anchor.type,
-      href: linked?.href,
-      entries: periodEntries,
-    };
+  // The optional chart is a cumulative count of dated records, never a skill score.
+  const monthlyRecords = new Map<string, ActualRecord[]>();
+  for (const record of records) {
+    const month = record.date.slice(0, 7);
+    monthlyRecords.set(month, [...(monthlyRecords.get(month) ?? []), record]);
+  }
+  let cumulative = 0;
+  const points: GrowthChartPoint[] = [...monthlyRecords].map(([month, group]) => {
+    cumulative += group.length;
+    return { id: `records:${month}`, date: `${month}-01`, label: month.replace("-", "."), title: group.map(record => record.title).join(", "), description: `${group.length}? ???? ? ?? ??`, growthValue: cumulative, type: "other", entries: group.map(recordEntry) };
   });
 
-  const lastAnchor = anchors.at(-1);
-  if (lastAnchor) {
-    const laterRecords = records.filter((record) => record.date > lastAnchor.date && !linkedKeys.has(record.key));
-    const groups = new Map<string, ActualRecord[]>();
-    for (const record of laterRecords) groups.set(record.date.slice(0, 7), [...(groups.get(record.date.slice(0, 7)) ?? []), record]);
-    let value = lastAnchor.growthValue;
-    for (const [period, group] of groups) {
-      value += group.length;
-      points.push({
-        id: `records:${period}`,
-        date: `${period}-01`,
-        label: period.replace("-", "."),
-        title: group.length === 1 ? group[0].title : `실제 경험 ${group.length}건`,
-        description: group.map((record) => record.title).join(", "),
-        growthValue: value,
-        type: group.length === 1 ? group[0].type : "other",
-        href: group.length === 1 ? group[0].href : undefined,
-        entries: group.map(recordEntry),
-      });
-    }
-  }
-  points.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
-
-  // 성장 과정은 관리자가 작성한 기준점만 표시합니다. 프로젝트·실습 기록은
-  // 자동으로 섞지 않아, 연도별 타임라인의 내용과 순서를 직접 관리할 수 있습니다.
+  // Reuse dated project/lab records; linked manual records take precedence.
   const timeline = new Map<string, GrowthTimelineItem>();
+  for (const record of records) {
+    if (!linkedKeys.has(record.key)) timeline.set(record.key, record);
+  }
   for (const anchor of anchors) {
     const linkedKey = anchor.linkedProjectId ? `project:${anchor.linkedProjectId}` : anchor.linkedExperienceId ? `experience:${anchor.linkedExperienceId}` : null;
     const linked = linkedKey ? recordMap.get(linkedKey) : undefined;
-    timeline.set(`anchor:${anchor.id}`, { key: `anchor:${anchor.id}`, date: anchor.date, title: anchor.title, type: anchor.type, description: anchor.description, technologies: anchor.technologies, href: linked?.href });
+    timeline.set(`anchor:${anchor.id}`, { key: `anchor:${anchor.id}`, date: anchor.date, title: anchor.title, type: anchor.type, description: anchor.description, technologies: [...new Set([...anchor.technologies, ...(linked?.technologies ?? [])])], href: linked?.href });
   }
   return { points, timeline: [...timeline.values()].sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title)) };
 }

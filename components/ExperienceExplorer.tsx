@@ -28,7 +28,7 @@ export default function ExperienceExplorer({ experiences }: { experiences: Exper
         })}
       </div>
       {filtered.length > 0 ? (
-        <div className="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <div className="experience-list mt-8">
           {filtered.map((experience) => <ExperienceCard key={experience.id} experience={experience} />)}
         </div>
       ) : (

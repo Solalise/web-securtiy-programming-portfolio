@@ -42,7 +42,7 @@ export async function hasContactAccess(id: string): Promise<boolean> {
   if (!token) return false;
 
   const [expiresAt, signature] = token.split(".");
-  if (!expiresAt || !signature || Number(expiresAt) <= Math.floor(Date.now() / 1000)) {
+  if (!/^\d{10}$/.test(expiresAt ?? "") || !/^[a-f0-9]{64}$/.test(signature ?? "") || !Number.isFinite(Number(expiresAt)) || Number(expiresAt) <= Math.floor(Date.now() / 1000)) {
     return false;
   }
 

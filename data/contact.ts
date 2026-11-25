@@ -3,8 +3,8 @@ export const contactPageContent = {
   eyebrow: "Q&A BOARD",
   title: "문의 게시판",
   description: [
-    "프로젝트, 개발 관련 질문 또는 협업 문의를 자유롭게 남겨주세요.",
-    "확인 후 직접 답변해 드리겠습니다.",
+    "프로젝트나 개발 관련 문의를 남겨주시면 확인 후 답변드리겠습니다.",
+    "공개 여부를 선택해 문의를 작성할 수 있습니다.",
   ],
   writeButton: "문의 작성",
   emptyMessage: "등록된 문의가 없습니다.",

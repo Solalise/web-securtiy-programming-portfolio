@@ -1,4 +1,6 @@
-export type Project = {
+import type { CaseStudy } from "./case-study";
+
+export type Project = Partial<CaseStudy> & {
   id: string;
   title: string;
   summary: string;

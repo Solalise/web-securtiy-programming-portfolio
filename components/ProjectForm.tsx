@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import { createProjectAction, updateProjectAction } from "@/actions/projects";
 import type { AdminProject } from "@/lib/projects";
+import CaseStudyEditor from "@/components/CaseStudyEditor";
+import FormSubmitButton from "@/components/FormSubmitButton";
 
 type ProjectFormProps = {
   project?: AdminProject;
@@ -17,6 +19,7 @@ export function getProjectFormErrorMessage(
   errorCode: string | string[] | undefined,
 ): string | undefined {
   const code = Array.isArray(errorCode) ? errorCode[0] : errorCode;
+  if (code === "invalid-input") return "입력값의 형식과 길이, 링크를 확인해 주세요. 검증 완료에는 방법·결과·증빙 기록이 필요합니다.";
 
   if (code === "required") {
     return "제목, slug, 요약, 카테고리, 상태는 필수 입력값입니다.";
@@ -180,6 +183,7 @@ export default function ProjectForm({
         </label>
       </fieldset>
 
+      <CaseStudyEditor initial={project ?? {}} />
       <div className="flex flex-wrap justify-end gap-3">
         <Link
           href="/admin/projects"
@@ -187,12 +191,9 @@ export default function ProjectForm({
         >
           취소
         </Link>
-        <button
-          className="inline-flex min-h-11 items-center justify-center rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
-          type="submit"
-        >
+        <FormSubmitButton>
           {project ? "변경 사항 저장" : "프로젝트 추가"}
-        </button>
+        </FormSubmitButton>
       </div>
     </form>
   );

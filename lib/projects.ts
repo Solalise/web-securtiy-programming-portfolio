@@ -2,10 +2,10 @@ import { cache } from "react";
 import { isValidObjectId, type HydratedDocument } from "mongoose";
 import { connection } from "next/server";
 
-import { projects as seedProjects } from "@/data/projects";
 import { connectDB } from "@/lib/mongodb";
 import ProjectModel, { type ProjectDocument } from "@/models/Project";
 import type { Project } from "@/types/project";
+import { isSafeUrl, parseCaseStudy } from "@/lib/case-study";
 
 export type ProjectInput = Omit<Project, "id" | "status" | "createdAt"> & {
   slug: string;
@@ -20,25 +20,6 @@ export type AdminProject = Project & {
 export class ProjectSlugConflictError extends Error {}
 
 export class ProjectNotFoundError extends Error {}
-
-type ProjectSeedState = {
-  version: string;
-  promise: Promise<void> | null;
-};
-
-// 새 초기 프로젝트를 추가했을 때 개발 서버의 전역 캐시도 한 번 갱신합니다.
-const projectSeedVersion = "web-server-security-v1";
-
-const globalForProjectSeed = globalThis as typeof globalThis & {
-  projectSeedState?: ProjectSeedState;
-};
-
-const seedState =
-  globalForProjectSeed.projectSeedState?.version === projectSeedVersion
-    ? globalForProjectSeed.projectSeedState
-    : { version: projectSeedVersion, promise: null };
-
-globalForProjectSeed.projectSeedState = seedState;
 
 type HydratedProject = HydratedDocument<ProjectDocument>;
 
@@ -56,30 +37,17 @@ function toProject(document: HydratedProject): Project {
     role: document.role,
     troubleshooting: document.troubleshooting,
     learned: [...document.learned],
-    githubUrl: document.githubUrl ?? undefined,
-    demoUrl: document.demoUrl ?? undefined,
+    githubUrl: document.githubUrl && isSafeUrl(document.githubUrl) ? document.githubUrl : undefined,
+    demoUrl: document.demoUrl && isSafeUrl(document.demoUrl) ? document.demoUrl : undefined,
     period: document.period ?? undefined,
     teamSize: document.teamSize ?? undefined,
     status: document.status,
     featured: document.featured,
     createdAt: document.createdAt.toISOString(),
+    ...parseCaseStudy(JSON.stringify({ developmentSteps: document.developmentSteps ?? [], problemRecords: document.problemRecords ?? [], securityChecks: document.securityChecks ?? [] })),
   };
 
-  return project.id === "security-guide"
-    ? {
-        ...project,
-        techStack: ["HTML", "CSS", "JavaScript"],
-        thumbnail: "/images/projects/security-guide.png",
-        teamSize: "팀 프로젝트",
-        status: "완료",
-      }
-    : project.id === "repotutor"
-      ? {
-          ...project,
-          ...seedProjects.find((seedProject) => seedProject.id === "repotutor"),
-          createdAt: project.createdAt,
-        }
-    : project;
+  return project;
 }
 
 function toAdminProject(document: HydratedProject): AdminProject {
@@ -99,37 +67,8 @@ function isDuplicateKeyError(error: unknown): boolean {
   );
 }
 
-async function seedProjectsIfEmpty(): Promise<void> {
-  if (!seedState.promise) {
-    seedState.promise = (async () => {
-      await connectDB();
-      await ProjectModel.init();
-
-      await ProjectModel.bulkWrite(
-        seedProjects.map(({ id, ...project }) => ({
-          updateOne: {
-            filter: { slug: id },
-            update: {
-              $setOnInsert: {
-                slug: id,
-                ...project,
-              },
-            },
-            upsert: true,
-          },
-        })),
-      );
-    })().catch((error: unknown) => {
-      seedState.promise = null;
-      throw error;
-    });
-  }
-
-  await seedState.promise;
-}
-
 export async function getProjects(): Promise<Project[]> {
-  await seedProjectsIfEmpty();
+  await connectDB();
 
   const projects = await ProjectModel.find().sort({ _id: 1 }).exec();
 
@@ -138,7 +77,7 @@ export async function getProjects(): Promise<Project[]> {
 
 export async function getLatestProjects(limit = 3): Promise<Project[]> {
   await connection();
-  await seedProjectsIfEmpty();
+  await connectDB();
 
   const projects = await ProjectModel.find()
     .sort({ createdAt: -1, _id: -1 })
@@ -148,8 +87,15 @@ export async function getLatestProjects(limit = 3): Promise<Project[]> {
   return projects.map(toProject);
 }
 
+export async function getShowcaseProjects(limit = 3): Promise<Project[]> {
+  await connection();
+  await connectDB();
+  const projects = await ProjectModel.find().sort({ featured: -1, createdAt: -1, _id: -1 }).limit(limit).exec();
+  return projects.map(toProject);
+}
+
 export async function getAdminProjects(): Promise<AdminProject[]> {
-  await seedProjectsIfEmpty();
+  await connectDB();
 
   const projects = await ProjectModel.find().sort({ _id: 1 }).exec();
 
@@ -158,7 +104,7 @@ export async function getAdminProjects(): Promise<AdminProject[]> {
 
 export const getProject = cache(
   async (slug: string): Promise<Project | null> => {
-    await seedProjectsIfEmpty();
+    await connectDB();
 
     const project = await ProjectModel.findOne({ slug }).exec();
 
@@ -173,7 +119,7 @@ export async function getAdminProject(
     return null;
   }
 
-  await seedProjectsIfEmpty();
+  await connectDB();
 
   const project = await ProjectModel.findById(databaseId).exec();
 

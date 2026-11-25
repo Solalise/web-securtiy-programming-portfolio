@@ -13,6 +13,7 @@ import {
 } from "@/lib/projects";
 import { requireAdmin } from "@/lib/require-admin";
 import { normalizeTechnology } from "@/lib/technology-usage";
+import { isSafeUrl, parseCaseStudy } from "@/lib/case-study";
 
 type RequiredProjectField =
   | "title"
@@ -24,7 +25,8 @@ type RequiredProjectField =
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function getText(formData: FormData, name: string): string {
-  return String(formData.get(name) ?? "").trim();
+  const value = formData.get(name);
+  return typeof value === "string" ? value.trim() : "";
 }
 
 function getList(formData: FormData, name: string): string[] {
@@ -92,10 +94,25 @@ function revalidateProjectPaths(...slugs: string[]): void {
   }
 }
 
+function validateProjectInput(input: ProjectInput, formData: FormData): boolean {
+  for (const [name, value] of Object.entries(input)) {
+    if (typeof value === "string" && value.length > (["overview", "problem", "role", "troubleshooting"].includes(name) ? 12000 : name === "summary" ? 2000 : ["thumbnail", "githubUrl", "demoUrl"].includes(name) ? 2000 : 200)) return false;
+    if (Array.isArray(value) && (value.length > 100 || value.some(item => typeof item !== "string" || item.length > 2000))) return false;
+  }
+  for (const key of ["githubUrl", "demoUrl", "thumbnail"] as const) {
+    if (!isSafeUrl(input[key] ?? "", key === "thumbnail")) return false;
+  }
+  try {
+    if (formData.has("caseStudy")) Object.assign(input, parseCaseStudy(formData.get("caseStudy")));
+    return true;
+  } catch { return false; }
+}
+
 export async function createProjectAction(formData: FormData): Promise<void> {
   await requireAdmin();
 
   const { input, fieldErrors } = parseProjectForm(formData);
+  if (!validateProjectInput(input, formData)) redirect("/admin/projects/new?error=invalid-input");
 
   if (Object.keys(fieldErrors).length > 0) {
     const errorCode = fieldErrors.slug ? "invalid-slug" : "required";
@@ -128,6 +145,8 @@ export async function updateProjectAction(formData: FormData): Promise<void> {
   const databaseId = getText(formData, "databaseId");
   const { input, fieldErrors } = parseProjectForm(formData);
   const editPath = `/admin/projects/${databaseId}/edit`;
+  if (!/^[a-f0-9]{24}$/i.test(databaseId)) redirect("/admin/projects?error=not-found");
+  if (!validateProjectInput(input, formData)) redirect(`${editPath}?error=invalid-input`);
 
   if (Object.keys(fieldErrors).length > 0) {
     const errorCode = fieldErrors.slug ? "invalid-slug" : "required";

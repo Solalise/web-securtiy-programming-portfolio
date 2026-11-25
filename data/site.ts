@@ -5,14 +5,14 @@ export const siteIdentity = {
 } as const;
 
 export const heroContent = {
-  eyebrow: "WEB SECURITY & BACKEND DEVELOPER",
-  titleBefore: "웹 보안과 백엔드에",
-  titleAccent: "집중하는",
-  titleAfter: "포트폴리오",
+  eyebrow: "WEB DEVELOPMENT · SECURITY",
+  titleBefore: "직접 만들어 보면서,",
+  titleAccent: "웹 개발과 보안을",
+  titleAfter: "배우고 있습니다.",
   description:
-    "웹 보안에 대한 관심을 바탕으로 백엔드 개발과 취약점 분석을 학습하고, 실제 서비스를 만들며 성장하는 개발자입니다.",
+    "정보보호를 공부하며 웹 개발에도 관심을 갖게 됐습니다. 직접 프로젝트를 만들고, 문제가 생기면 원인을 찾아 해결하는 과정을 기록하고 있습니다.",
   projectsButton: "프로젝트 보기",
-  contactButton: "문의하기",
+  contactButton: "연락하기",
 } as const;
 
 export const mainNavigation = [

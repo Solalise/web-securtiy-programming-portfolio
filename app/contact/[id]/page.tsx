@@ -70,7 +70,7 @@ export default async function ContactDetailPage({
   const canManage = isAdmin || authorHasAccess;
 
   return (
-    <article className="py-16 sm:py-24">
+    <article className="a-contact-detail py-16 sm:py-24">
       <Link href="/contact" className="text-sm font-semibold text-blue-600 hover:text-blue-700">← 문의 목록</Link>
       {error === "unauthorized" ? <p className="mt-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">이 문의를 관리할 권한이 없습니다.</p> : null}
       <header className="mt-8 border-b border-zinc-200 pb-8">

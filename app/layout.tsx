@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { auth } from "@/auth";
 import Footer from "@/components/Footer";
-import FloatingQuickLinks from "@/components/FloatingQuickLinks";
+import PublicPageShell from "@/components/PublicPageShell";
 import Header from "@/components/Header";
 import { siteIdentity } from "@/data/site";
 
@@ -21,15 +21,15 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
 
   return (
     <html lang="ko">
-      <body className="flex min-h-screen flex-col bg-white text-zinc-900 antialiased">
+      <body className="flex min-h-screen flex-col bg-[#faf9f6] text-zinc-900 antialiased">
+        <a href="#main-content" className="sr-only fixed left-4 top-4 z-50 rounded-lg bg-white p-4 font-semibold focus:not-sr-only">본문으로 건너뛰기</a>
         <Header />
-        <div className="flex min-h-screen flex-col">
-          <main className="mx-auto w-full max-w-7xl flex-1 px-5 sm:px-8">
+        <div className="flex flex-1 flex-col">
+          <PublicPageShell>
             {children}
-          </main>
-          <Footer />
+          </PublicPageShell>
+          <Footer isAdmin={session?.user.role === "admin"} />
         </div>
-        <FloatingQuickLinks isAdmin={session?.user.role === "admin"} />
       </body>
     </html>
   );

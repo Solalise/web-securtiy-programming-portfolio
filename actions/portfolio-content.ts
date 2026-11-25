@@ -60,7 +60,7 @@ export async function updateProfileAction(formData: FormData): Promise<void> {
 export async function savePortfolioItemAction(formData: FormData): Promise<void> {
   await requireAdmin();
   const kind = text(formData, "kind", 30) as PortfolioItemKind;
-  const returnTo = kind === "goal" ? "/" : "/about";
+  const returnTo = "/about";
   if (!kinds.has(kind)) redirect(`${returnTo}?error=invalid`);
   const title = text(formData, "title", 160);
   if (!title) redirect(`${returnTo}?error=required#${kind}`);
@@ -87,14 +87,16 @@ export async function savePortfolioItemAction(formData: FormData): Promise<void>
     link: link || undefined,
   });
   revalidatePath(returnTo);
+  if (kind === "goal") revalidatePath("/");
   redirect(`${returnTo}?saved=${kind}#${kind}`);
 }
 
 export async function deletePortfolioItemAction(formData: FormData): Promise<void> {
   await requireAdmin();
   const kind = text(formData, "kind", 30) as PortfolioItemKind;
-  const returnTo = kind === "goal" ? "/" : "/about";
+  const returnTo = "/about";
   await removePortfolioItem(text(formData, "databaseId", 100));
   revalidatePath(returnTo);
+  if (kind === "goal") revalidatePath("/");
   redirect(`${returnTo}?saved=deleted#${kind}`);
 }

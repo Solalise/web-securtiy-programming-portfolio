@@ -13,9 +13,9 @@ export default async function YearlyGoals({ isAdmin, selectedYear }: { isAdmin: 
   const visibleGoals = goals.filter((goal) => goal.year === selectedYear);
 
   return (
-    <section id="goal" className="border-t border-slate-200 py-16 sm:py-20" aria-labelledby="goals-title">
+    <section id="goal" className="mt-16 border-t border-slate-200 pt-16 sm:mt-24 sm:pt-20" aria-labelledby="goals-title">
       <p className="text-xs font-bold tracking-[0.22em] text-blue-600 sm:text-sm">YEARLY GOALS</p>
-      <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><h2 id="goals-title" className="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">{selectedYear} 올해 목표</h2><nav aria-label="목표 연도" className="flex flex-wrap gap-2">{years.map((year) => <Link key={year} href={`/?year=${year}#goal`} aria-current={year === selectedYear ? "page" : undefined} className={`rounded-full border px-3 py-1.5 text-xs font-bold ${year === selectedYear ? "border-blue-600 bg-blue-600 text-white!" : "border-slate-300 text-slate-600"}`}>{year}</Link>)}</nav></div>
+      <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><h2 id="goals-title" className="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">{selectedYear} 올해 목표</h2><nav aria-label="목표 연도" className="flex flex-wrap gap-2">{years.map((year) => <Link key={year} href={`/about?year=${year}#goal`} aria-current={year === selectedYear ? "page" : undefined} className={`rounded-full border px-3 py-1.5 text-xs font-bold ${year === selectedYear ? "border-blue-600 bg-blue-600 text-white!" : "border-slate-300 text-slate-600"}`}>{year}</Link>)}</nav></div>
 
       {visibleGoals.length > 0 ? <div className="mt-10 grid gap-5 md:grid-cols-2">{visibleGoals.map((goal, index) => <GoalCard key={goal.id} goal={goal} number={index + 1} isAdmin={isAdmin} />)}</div> : <p className="mt-10 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-12 text-center text-sm text-slate-500">{selectedYear}년에 등록된 목표가 없습니다.</p>}
 

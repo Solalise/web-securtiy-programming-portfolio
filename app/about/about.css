@@ -1,0 +1,60 @@
+/* fcc26b9 About: historical content and interactions, scoped A-style finish. */
+.about-restored { color: #152433; padding-block: 3rem 4rem; }
+.about-restored h1, .about-restored h2, .about-restored h3, .about-restored h4, .about-restored h5 { word-break: keep-all; overflow-wrap: break-word; }
+.about-restored > section:first-child h1 { font-size: clamp(2.1rem,3.5vw,2.8rem); font-weight: 700; letter-spacing: -.04em; line-height: 1.3; }
+.about-restored > section:first-child > p { font-size: .8125rem; letter-spacing: .14em; }
+.about-restored #profile { margin-top: 2rem; background: #fff; border-color: #dde4ec; border-radius: .75rem; box-shadow: none; }
+.about-restored #profile > div { grid-template-columns: minmax(12rem,.65fr) minmax(0,1.4fr); }
+.about-restored #profile > div > div:first-child { min-height: 22rem; background: #edf1f5; background-image: none; }
+.about-restored #profile > div > div:last-child { padding: 2rem; }
+.about-restored #profile h2 { font-size: 1.6rem; font-weight: 650; letter-spacing: -.03em; }
+.about-restored #profile dd { font-weight: 500; }
+.about-restored #profile p { line-height: 1.9; }
+.about-restored > section[id]:not(#profile) { margin-top: 3rem; padding-top: 2.75rem; border-color: #dce3eb; }
+.about-restored > section[id] > p:first-child { font-size: .8125rem; font-weight: 600; letter-spacing: .14em; color: #436383; }
+.about-restored > section[id] > h2 { font-size: clamp(1.5rem,2.3vw,1.9rem); font-weight: 650; line-height: 1.4; letter-spacing: -.035em; }
+.about-restored > section[id] > div { margin-top: 1.6rem; }
+.about-restored .text-xs { font-size: .8125rem; }
+.about-restored #technology section { border-color: #dde4ec; border-radius: .65rem; box-shadow: none; }
+.about-restored #technology section > h3 { font-size: 1rem; font-weight: 650; }
+.about-restored #technology button { min-height: 2.75rem; }
+.about-restored #technology svg [role="button"]:focus-visible { outline: 2px solid #345b84; outline-offset: 3px; }
+.about-restored #technology a { overflow-wrap: anywhere; }
+.about-restored #achievement > div > section { border-radius: .65rem; border-color: #dde4ec; box-shadow: none; }
+.about-restored #achievement li { background: #f5f7f9; }
+.about-restored #growth > div > div:first-child { border-radius: .75rem; box-shadow: none; padding: 1.5rem; }
+.about-restored #growth h3, .about-restored #growth h4 { font-weight: 650; letter-spacing: -.03em; }
+.about-restored #growth li p { font-size: .9375rem; line-height: 1.85; }
+.about-restored #growth button { min-height: 2.75rem; }
+.about-restored a:focus-visible, .about-restored button:focus-visible, .about-restored summary:focus-visible { outline: 2px solid #42668e; outline-offset: 4px; }
+.about-restored .restored-goal-management { margin-top: 3rem; border-top: 1px solid #dde4ec; padding-top: 1rem; }
+.about-restored .restored-goal-management > summary { cursor: pointer; min-height: 2.75rem; align-content: center; font-size: .875rem; color: #55718e; }
+@media (max-width: 1023px) {
+  .about-restored #profile > div { grid-template-columns: 12rem minmax(0,1fr); }
+  .about-restored #profile > div > div:last-child { padding: 1.5rem; }
+}
+@media (max-width: 767px) {
+  .about-restored { padding-block: 2.25rem 3rem; }
+  .about-restored #profile > div { grid-template-columns: 1fr; }
+  .about-restored #profile > div > div:first-child { min-height: 15rem; }
+  .about-restored #profile img { object-position: center 35%; }
+  .about-restored > section[id]:not(#profile) { margin-top: 2.25rem; padding-top: 2rem; }
+  .about-restored #growth > div > div:first-child { padding: 1rem; }
+  .about-restored #growth ol { gap: 1.5rem; }
+  .about-restored #growth li p { overflow-wrap: anywhere; }
+}
+
+/* About-only refinements: preserve every category and connection. */
+.about-restored #technology .technology-layout { grid-template-columns: minmax(0,1fr); }
+.about-restored #technology .technology-toggle { line-height: 1.6; }
+.about-restored #technology .technology-toggle[aria-expanded="true"] { border-color: #8da5bf; background: #f4f7fa; }
+.about-restored #technology .technology-toggle > span:nth-child(2) { overflow-wrap: anywhere; }
+.about-restored #technology .technology-projects a > span:first-child { display: block; font-size: .875rem; }
+.about-restored #growth .growth-year { scroll-margin-top: 7rem; }
+.about-restored #growth .growth-year:focus { outline: none; }
+.about-restored #growth .growth-year:focus-visible { outline: 2px solid #42668e; outline-offset: 4px; }
+.about-restored #growth button[aria-current="step"] > span:first-child { background: #345b84; }
+@media (min-width: 640px) and (max-width: 1023px), (min-width: 1280px) {
+  .about-restored #technology .technology-layout { grid-template-columns: 10rem minmax(0,1fr); }
+  .about-restored #technology .technology-layout > div:first-child { width: 10rem; height: 10rem; }
+}

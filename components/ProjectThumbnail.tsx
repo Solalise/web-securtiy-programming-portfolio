@@ -1,46 +1,16 @@
-type ProjectThumbnailProps = {
-  title: string;
-  category: string;
-  status?: string;
-  imageSrc?: string;
-  size?: "card" | "hero";
-};
+"use client";
 
-export default function ProjectThumbnail({
-  title,
-  category,
-  status,
-  imageSrc,
-  size = "card",
-}: ProjectThumbnailProps) {
-  const isHero = size === "hero";
+import Image from "next/image";
+import { useState } from "react";
+import { projectMediaViewports } from "@/data/project-media";
 
-  return (
-    <div
-      className={`relative flex items-center justify-center overflow-hidden bg-zinc-50 ${
-        isHero
-          ? "min-h-72 rounded-2xl border border-zinc-200 sm:min-h-96"
-          : "aspect-[16/9]"
-      }`}
-      aria-label={`${title} 프로젝트 이미지 자리`}
-      role="img"
-    >
-      {imageSrc ? (
-        // eslint-disable-next-line @next/next/no-img-element -- Project thumbnails may be supplied by an administrator.
-        <img src={imageSrc} alt={`${title} 프로젝트 화면`} className="size-full object-contain bg-white" />
-      ) : (
-        <div
-          className={`relative flex items-center justify-center rounded-2xl border border-zinc-200 bg-white font-mono font-bold text-blue-600 ${
-            isHero ? "size-28 text-3xl sm:size-36 sm:text-4xl" : "size-16 text-lg"
-          }`}
-        >
-          {title.slice(0, 2).toUpperCase()}
-          <span className="absolute -right-1.5 -bottom-1.5 size-4 rounded-full border-2 border-zinc-50 bg-blue-600" />
-        </div>
-      )}
-      <span className="absolute right-5 bottom-5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-zinc-500 sm:right-7 sm:bottom-7">
-        {status ?? category}
-      </span>
-    </div>
-  );
+type Props = { title: string; category: string; status?: string; imageSrc?: string; size?: "card" | "hero" };
+export default function ProjectThumbnail({ title, category, status, imageSrc, size = "card" }: Props) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showImage = imageSrc && failedSrc !== imageSrc;
+  const viewport = imageSrc ? projectMediaViewports[imageSrc] : undefined;
+  return <div className={`project-media relative aspect-[16/10] w-full overflow-hidden bg-slate-100 ${size === "hero" ? "rounded-xl border border-slate-200" : ""}`}>
+    {showImage ? viewport ? <div className="project-viewport-stage"><div className="project-content-viewport" style={{ aspectRatio: `${viewport.width} / ${viewport.height}` }}><Image src={imageSrc} alt={`${title} 프로젝트 화면`} width={viewport.width} height={viewport.sourceHeight} unoptimized sizes="(max-width: 768px) 85vw, 35vw" className="project-captured-screen" style={{ position: "absolute", left: 0, width: "100%", top: `${-viewport.top / viewport.height * 100}%`, height: `${viewport.sourceHeight / viewport.height * 100}%` }} onError={() => setFailedSrc(imageSrc)} /></div></div> : <Image src={imageSrc} alt={`${title} 프로젝트 화면`} fill unoptimized sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 40vw" className="project-standard-screen object-contain" onError={() => setFailedSrc(imageSrc)} /> : <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center"><span className="font-mono text-4xl font-medium tracking-tight text-slate-400">{title.slice(0, 2).toUpperCase()}</span><span className="text-sm text-slate-500">{category} · {title}</span></div>}
+    {status ? <span className="absolute bottom-3 right-3 rounded-md border border-slate-200 bg-white/95 px-3 py-1.5 text-sm font-medium text-slate-700">{status}</span> : null}
+  </div>;
 }

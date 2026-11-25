@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import "./about.css";
+import YearlyGoals from "@/components/YearlyGoals";
 
 import { deletePortfolioItemAction, savePortfolioItemAction, updateAboutAction, updateProfileAction } from "@/actions/portfolio-content";
 import { auth } from "@/auth";
@@ -27,10 +29,18 @@ export default async function AboutPage({ searchParams }: PageProps<"/about">) {
   const technologies = calculateTechnologyUsage(projects, content.about.extraTechnologies);
   const saved = Array.isArray(params.saved) ? params.saved[0] : params.saved;
   const error = Array.isArray(params.error) ? params.error[0] : params.error;
-  const { timeline } = buildGrowthJourney(projects, experiences, growthEvents);
+  const { timeline: combinedTimeline } = buildGrowthJourney(projects, experiences, growthEvents);
+  // The restored page originally displayed administrator-authored growth anchors only.
+  const timeline = combinedTimeline.filter(item => item.key.startsWith("anchor:")).map(item => {
+    const event = growthEvents.find(event => item.key === `anchor:${event.id}`);
+    return { ...item, technologies: event ? [...event.technologies] : item.technologies };
+  });
+  const rawYear = Array.isArray(params.year) ? params.year[0] : params.year;
+  const parsedYear = Number(rawYear ?? new Date().getFullYear());
+  const selectedYear = Number.isInteger(parsedYear) && parsedYear >= 2000 && parsedYear <= 2200 ? parsedYear : new Date().getFullYear();
 
   return (
-    <div className="py-16 sm:py-24">
+    <div className="about-restored py-16 sm:py-24">
       <section>
         <p className="text-sm font-bold tracking-[0.2em] text-blue-600">ABOUT</p>
         <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">소개</h1>
@@ -55,14 +65,6 @@ export default async function AboutPage({ searchParams }: PageProps<"/about">) {
 
       {isAdmin ? <AboutEdit content={content.about} /> : null}
 
-      <Section id="security-interest" eyebrow="SECURITY INTEREST" title="웹 보안 관심 분야">
-        <div className="grid gap-5 lg:grid-cols-3">
-          <FocusCard number="01" title="주요 관심 분야 · 웹 취약점 분석" text={content.about.securityFocus} />
-          <FocusCard number="02" title="현재 집중적으로 학습하는 분야" text={content.about.currentStudy} />
-          <FocusCard number="03" title="향후 확장하고 싶은 분야" text={content.about.futureDirection} />
-        </div>
-      </Section>
-
       <Section id="technology" eyebrow="SKILLS" title="프로젝트 기반 기술 스택">
         <p className="mb-7 max-w-3xl text-sm leading-7 text-slate-500">각 비율은 숙련도가 아니라 카테고리 안에서 집계된 기술 사용 빈도입니다. 실제 프로젝트 데이터만 사용하며, 각 카테고리의 합계는 100%입니다. 기술을 선택하면 연결된 프로젝트를 확인할 수 있습니다.</p>
         <TechnologyUsage technologies={technologies} />
@@ -79,13 +81,13 @@ export default async function AboutPage({ searchParams }: PageProps<"/about">) {
         <GrowthJourneyTimeline items={timeline} />
         {isAdmin ? <GrowthAdmin events={growthEvents} projects={projects} experiences={experiences} /> : null}
       </Section>
+      {isAdmin ? <details className="restored-goal-management" open={Boolean(saved || error || rawYear)}><summary>기존 목표 관리 · 관리자 전용</summary><YearlyGoals isAdmin={isAdmin} selectedYear={selectedYear} /></details> : null}
     </div>
   );
 }
 
 function Section({ id, eyebrow, title, children }: { id: string; eyebrow: string; title: string; children: React.ReactNode }) { return <section id={id} className="mt-16 border-t border-slate-200 pt-16 sm:mt-24 sm:pt-20"><p className="text-sm font-bold tracking-[0.18em] text-blue-600">{eyebrow}</p><h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">{title}</h2><div className="mt-8">{children}</div></section>; }
 function ProfileRow({ label, value }: { label: string; value: string }) { return <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-4 border-b border-slate-200 py-4 last:border-b-0 sm:grid-cols-[9rem_minmax(0,1fr)]"><dt className="text-sm font-bold text-slate-500">{label}</dt><dd className="break-words text-sm font-bold leading-6 text-slate-900">{value}</dd></div>; }
-function FocusCard({ number, title, text }: { number: string; title: string; text: string }) { return <article className="rounded-xl border border-slate-200 bg-white p-6"><span className="text-xs font-black text-blue-600">{number}</span><h3 className="mt-3 font-extrabold text-slate-950">{title}</h3><p className="mt-4 break-keep text-sm leading-7 text-slate-600">{text}</p></article>; }
 
 function ProfileEdit({ content }: { content: Awaited<ReturnType<typeof getSiteContent>>["about"] }) {
   const input = "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm";

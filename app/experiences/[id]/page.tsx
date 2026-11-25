@@ -30,7 +30,7 @@ export default async function ExperienceDetailPage({ params }: PageProps<"/exper
   const details = experience.detailSections ?? defaultDetails;
 
   return (
-    <article className="py-12 sm:py-20">
+    <article className="a-experience-detail py-12 sm:py-20">
       <nav aria-label="현재 위치" className="mb-8 text-sm text-slate-500">
         <Link href="/experiences" className="hover:text-blue-600">Experience &amp; Labs</Link>
         <span className="mx-2" aria-hidden="true">/</span>

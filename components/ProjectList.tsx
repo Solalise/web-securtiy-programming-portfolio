@@ -53,7 +53,7 @@ export default function ProjectList({
 
   return (
     <div>
-      <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 sm:p-5">
+      <div className="a-project-toolbar">
         <label htmlFor="project-search" className="sr-only">
           프로젝트 검색
         </label>
@@ -66,7 +66,7 @@ export default function ProjectList({
           className="h-12 w-full rounded-lg border border-zinc-300 bg-white px-4 text-sm text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
         />
 
-        <div className="mt-4 flex flex-wrap gap-2" aria-label="프로젝트 유형">
+        <div className="a-project-filters flex flex-wrap gap-2" aria-label="프로젝트 유형">
           {filters.map((filter) => {
             const isActive = filter === activeFilter;
 
@@ -94,7 +94,7 @@ export default function ProjectList({
       </p>
 
       {filteredProjects.length > 0 ? (
-        <div className="mt-4 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <div className="a-project-grid mt-6">
           {filteredProjects.map((project) => (
             <ProjectCard
               key={project.id}
