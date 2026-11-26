@@ -1,20 +1,22 @@
+import InteractionControls from "@/components/InteractionControls";
+import BookmarkButton from "@/components/BookmarkButton";
 import Link from "next/link";
 
 import type { DevLog } from "@/types/devlog";
 
 type DevLogCardProps = {
-  devLog: DevLog;
+  devLog: DevLog & { category?: string };
 };
 
 export function formatDevLogDate(date: string): string {
-  const [year, month, day] = date.split("-").map(Number);
+  const [year, month, day] = date.slice(0, 10).split("-").map(Number);
 
   return `${year}. ${month}. ${day}.`;
 }
 
 export default function DevLogCard({ devLog }: DevLogCardProps) {
   return (
-    <article className="group flex h-full min-w-0 flex-col rounded-xl border border-zinc-200 bg-white p-6 transition-[border-color,box-shadow] hover:border-zinc-300 hover:shadow-sm sm:p-7">
+    <article className="devlog-card group">
       <time
         dateTime={devLog.createdAt}
         className="text-xs font-semibold text-zinc-400"
@@ -22,6 +24,7 @@ export default function DevLogCard({ devLog }: DevLogCardProps) {
         {formatDevLogDate(devLog.createdAt)}
       </time>
 
+      {devLog.category ? <p className="mt-2 text-xs text-blue-600">{devLog.category}</p> : null}
       <h2 className="mt-3 text-xl font-bold tracking-tight text-zinc-950">
         <Link
           href={`/devlog/${devLog.id}`}
@@ -35,6 +38,8 @@ export default function DevLogCard({ devLog }: DevLogCardProps) {
         {devLog.summary}
       </p>
 
+      {devLog.interactions ? <InteractionControls type="post" id={devLog.id} summary={devLog.interactions} href={`/devlog/${devLog.id}`} /> : null}
+      <BookmarkButton type="post" id={devLog.id} saved={devLog.bookmarked} />
       <ul className="mt-5 flex flex-wrap gap-2" aria-label="개발 로그 태그">
         {devLog.tags.map((tag) => (
           <li

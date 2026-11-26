@@ -1,18 +1,23 @@
 import "server-only";
+import { getAuthSecret } from "@/lib/server-env";
+import { getClientAddress } from "@/lib/request-rate-limit";
+import { rateLimitPolicy } from "@/lib/rate-limit-policy";
 import { createHmac } from "node:crypto";
 import { consumeContactRateLimit } from "@/lib/contacts";
+import { recordSecurityEvent } from "@/lib/security-events";
 
 // Shared MongoDB buckets survive restarts. The proxy must overwrite IP headers.
 export async function consumeLoginAttempt(email: string, request: Request): Promise<boolean> {
-  const secret = process.env.AUTH_SECRET;
-  if (!secret) return false;
-  const ip = (request.headers.get("x-vercel-forwarded-for") ?? request.headers.get("x-forwarded-for") ?? request.headers.get("x-real-ip") ?? "unknown").split(",")[0].trim().slice(0, 200);
-  const fingerprint = (value: string) => createHmac("sha256", secret).update(value).digest("hex");
   try {
+    const secret = getAuthSecret();
+    const ip = getClientAddress(request.headers);
+    const fingerprint = (value: string) => createHmac("sha256", secret).update(value).digest("hex");
     const results = await Promise.all([
-      consumeContactRateLimit(`login-account:${fingerprint(email)}`, 10),
-      consumeContactRateLimit(`login-address:${fingerprint(ip)}`, 40),
+      consumeContactRateLimit(`login-account:${fingerprint(email)}`, rateLimitPolicy.loginAccount),
+      consumeContactRateLimit(`login-address:${fingerprint(ip)}`, rateLimitPolicy.loginAddress),
     ]);
-    return results.every(Boolean);
-  } catch { return false; }
+    const allowed = results.every(Boolean);
+    if (!allowed) await recordSecurityEvent({ code: "login_limited", operation: "auth.login", fingerprint: fingerprint(ip) });
+    return allowed;
+  } catch { await recordSecurityEvent({ code: "rate_check_failed", operation: "auth.login" }); return false; }
 }

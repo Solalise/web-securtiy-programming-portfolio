@@ -1,6 +1,7 @@
 import mongoose, { type Mongoose } from "mongoose";
 
 import { configureMongoDns } from "@/mongodb-dns.cjs";
+import { getMongoUri } from "@/lib/server-env";
 
 type MongooseCache = {
   connection: Mongoose | null;
@@ -19,14 +20,9 @@ const cache = globalForMongoose.mongooseCache ?? {
 globalForMongoose.mongooseCache = cache;
 
 export async function connectDB(): Promise<Mongoose> {
+  const uri = getMongoUri();
   if (cache.connection) {
     return cache.connection;
-  }
-
-  const uri = process.env.MONGODB_URI;
-
-  if (!uri) {
-    throw new Error("MONGODB_URI environment variable is not defined.");
   }
 
   if (!cache.promise) {

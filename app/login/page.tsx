@@ -2,35 +2,39 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { loginAction } from "@/actions/auth";
-import { auth } from "@/auth";
+import { getVerifiedUser } from "@/lib/require-user";
+import Link from "next/link";
+import FormSubmitButton from "@/components/FormSubmitButton";
 
 export const metadata: Metadata = {
-  title: "관리자 로그인",
+  title: "로그인",
 };
 
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string | string[] }>;
+  searchParams: Promise<{ error?: string | string[]; registered?: string | string[]; changed?: string | string[] }>;
 }) {
-  const [session, { error }] = await Promise.all([auth(), searchParams]);
+  const [session, { error, registered, changed }] = await Promise.all([getVerifiedUser(), searchParams]);
 
-  if (session?.user.role === "admin") {
-    redirect("/admin");
+  if (session) {
+    redirect(session.user.role === "admin" ? "/admin" : "/");
   }
 
   const hasError = error === "credentials";
 
   return (
     <section className="mx-auto max-w-md py-16 sm:py-24">
-      <p className="mb-3 text-sm font-semibold text-blue-600">ADMIN</p>
+      <p className="mb-3 text-sm font-semibold text-blue-600">ACCOUNT</p>
       <h1 className="text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">
-        관리자 로그인
+        로그인
       </h1>
       <p className="mt-4 text-sm leading-6 text-zinc-600">
-        프로젝트 관리 권한이 있는 계정으로 로그인하세요.
+        일반 회원과 기존 관리자 계정으로 로그인할 수 있습니다.
       </p>
 
+      {changed === "1" ? <p role="status" className="mt-6 rounded-lg bg-blue-50 p-4 text-sm text-blue-800">비밀번호가 변경되었습니다. 새 비밀번호로 다시 로그인해주세요.</p> : null}
+      {registered === "1" ? <p role="status" className="mt-6 rounded-lg bg-green-50 p-4 text-sm text-green-800">회원가입이 완료되었습니다. 로그인해 주세요.</p> : null}
       <form
         action={loginAction}
         className="mt-10 space-y-5 rounded-xl border border-zinc-200 bg-white p-6 sm:p-8"
@@ -40,7 +44,7 @@ export default async function LoginPage({
             role="alert"
             className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
           >
-            이메일 또는 비밀번호가 올바르지 않습니다.
+            로그인할 수 없습니다. 이메일과 비밀번호를 확인해 주세요. 반복 시도한 경우 15분 후 다시 시도해 주세요.
           </p>
         ) : null}
 
@@ -56,6 +60,7 @@ export default async function LoginPage({
             name="email"
             type="email"
             autoComplete="username"
+            maxLength={254}
             required
             className="min-h-11 w-full rounded-lg border border-zinc-300 px-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           />
@@ -78,13 +83,9 @@ export default async function LoginPage({
           />
         </div>
 
-        <button
-          type="submit"
-          className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
-        >
-          로그인
-        </button>
+        <FormSubmitButton pendingText="로그인 중...">로그인</FormSubmitButton>
       </form>
+      <p className="mt-6 text-sm text-zinc-600">계정이 없나요? <Link href="/signup" className="font-semibold text-blue-600 underline">회원가입</Link></p>
     </section>
   );
 }

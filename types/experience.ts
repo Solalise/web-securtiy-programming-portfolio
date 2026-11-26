@@ -33,6 +33,7 @@ export type Experience = {
   detailSections?: ExperienceDetailSection[];
   images: string[];
   references: ExperienceReference[];
+  published?: boolean;
   featured: boolean;
   createdAt: string;
   updatedAt: string;

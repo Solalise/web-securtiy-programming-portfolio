@@ -1,3 +1,4 @@
+import FormSubmitButton from "@/components/FormSubmitButton";
 import Link from "next/link";
 
 import { createExperienceAction, updateExperienceAction } from "@/actions/experiences";
@@ -22,6 +23,7 @@ export default function ExperienceForm({ experience, errorMessage }: { experienc
   const action = experience ? updateExperienceAction : createExperienceAction;
   return (
     <form action={action} className="mt-10 space-y-8">
+<label className="grid gap-2 text-sm font-bold">공개 상태<select name="published" defaultValue={experience?.published === false ? "private" : "public"} className="rounded-lg border border-slate-300 p-3"><option value="public">공개</option><option value="private">비공개</option></select></label>
       {experience ? <input type="hidden" name="databaseId" value={experience.databaseId} /> : null}
       {errorMessage ? <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{errorMessage}</p> : null}
 
@@ -58,7 +60,7 @@ export default function ExperienceForm({ experience, errorMessage }: { experienc
       </fieldset>
 
       <div className="flex flex-wrap gap-3">
-        <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-blue-600 px-6 text-sm font-bold text-white hover:bg-blue-700">{experience ? "변경 내용 저장" : "기록 등록"}</button>
+        <FormSubmitButton>{experience ? "변경 내용 저장" : "기록 등록"}</FormSubmitButton>
         <Link href="/admin/experiences" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-6 text-sm font-bold text-slate-600 hover:bg-slate-50">취소</Link>
       </div>
     </form>

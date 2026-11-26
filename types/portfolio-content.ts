@@ -18,6 +18,7 @@ export type PortfolioItem = {
 };
 
 export type SiteContent = {
+  links?: { github: string; blog: string; email?: string };
   hero: {
     eyebrow: string;
     titleBefore: string;

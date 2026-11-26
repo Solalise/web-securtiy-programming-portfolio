@@ -52,6 +52,7 @@ export default function ProjectForm({
 
   return (
     <form action={action} className="mt-10 space-y-8">
+<label className="grid gap-2 text-sm font-bold">공개 상태<select name="published" defaultValue={project?.published === false ? "private" : "public"} className="rounded-lg border border-slate-300 p-3"><option value="public">공개</option><option value="private">비공개</option></select></label>
       {project && (
         <input name="databaseId" type="hidden" value={project.databaseId} />
       )}

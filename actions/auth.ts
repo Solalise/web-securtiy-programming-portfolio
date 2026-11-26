@@ -4,10 +4,12 @@ import { AuthError } from "next-auth";
 import { redirect } from "next/navigation";
 
 import { signIn, signOut } from "@/auth";
+import { normalizeEmail } from "@/lib/auth-validation";
 
 export async function loginAction(formData: FormData): Promise<void> {
-  const email = String(formData.get("email") ?? "").trim();
-  const password = String(formData.get("password") ?? "");
+  const email = normalizeEmail(formData.get("email"));
+  const rawPassword = formData.get("password");
+  const password = typeof rawPassword === "string" ? rawPassword : "";
 
   if (!email || !password) {
     redirect("/login?error=credentials");
@@ -17,7 +19,7 @@ export async function loginAction(formData: FormData): Promise<void> {
     await signIn("credentials", {
       email,
       password,
-      redirectTo: "/admin",
+      redirectTo: "/login",
     });
   } catch (error: unknown) {
     if (error instanceof AuthError) {

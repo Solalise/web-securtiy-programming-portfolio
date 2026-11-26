@@ -1,0 +1,4 @@
+import type { SecurityEventItem } from "@/lib/security-monitor";
+export default function SecurityEventList({ items }: { items: SecurityEventItem[] }) {
+  return <ul className="admin-list">{items.map(item => <li key={item.id}><div className="admin-row"><strong>{item.code}</strong><span className="text-sm">{item.severity} · {item.result} · {item.count}회</span></div><p className="mt-3 whitespace-pre-wrap break-words text-sm">{item.description}</p><p className="admin-muted break-all">{item.operation} · {item.resourceType}{item.resourceId ? ` / ${item.resourceId}` : ""}</p><p className="admin-muted break-all">{item.actorId ? `검증된 계정: ${item.actorId}` : item.fingerprint ? `익명 HMAC: ${item.fingerprint}` : "계정 미확인 · 공유 집계"}</p><p className="admin-muted">최초 {new Date(item.occurredAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })} · 마지막 {new Date(item.lastOccurredAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })} (한국 시간)</p></li>)}</ul>;
+}

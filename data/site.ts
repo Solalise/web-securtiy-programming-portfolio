@@ -16,11 +16,14 @@ export const heroContent = {
 } as const;
 
 export const mainNavigation = [
-  { href: "/", label: "Home" },
-  { href: "/about", label: "About" },
-  { href: "/projects", label: "Project" },
-  { href: "/experiences", label: "Experience & Labs" },
-  { href: "/contact", label: "Contact" },
+  { href: "/", label: "Home", icon: "home" },
+  { href: "/about", label: "About", icon: "about" },
+  { href: "/projects", label: "Projects", icon: "projects" },
+  { href: "/experiences", label: "Experiences", icon: "experiences" },
+  { href: "/devlog", label: "Dev Log", icon: "devlog" },
+  { href: "/bookmarks", label: "Bookmarks", icon: "bookmark" },
+  { href: "/guestbook", label: "Guestbook", icon: "guestbook" },
+  { href: "/contact", label: "Contact", icon: "contact" },
 ] as const;
 
 export const footerContent = {

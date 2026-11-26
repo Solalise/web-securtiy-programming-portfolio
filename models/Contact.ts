@@ -18,6 +18,21 @@ const contactSchema = new Schema(
       default: "pending",
     },
     isPrivate: { type: Boolean, required: true, default: false },
+    ownerId: {
+      type: String, immutable: true, maxlength: 40, match: /^(?:member:)?[a-f0-9]{24}$/i,
+      required: function(this: { authorType?: string }) { return this.authorType === "member"; },
+    },
+    // No default: legacy documents remain guest records without a migration.
+    authorType: { type: String, enum: ["member", "guest"], immutable: true },
+    projectId: { type: Schema.Types.ObjectId, ref: "Project", immutable: true },
+    projectSnapshot: {
+      type: new Schema({
+        title: { type: String, required: true, maxlength: 200 },
+        slug: { type: String, required: true, maxlength: 200 },
+        category: { type: String, required: true, maxlength: 200 },
+      }, { _id: false }),
+      immutable: true,
+    },
     passwordHash: { type: String, select: false },
     answer: { type: String, trim: true, maxlength: 5000 },
     answeredAt: { type: Date },
@@ -28,6 +43,7 @@ const contactSchema = new Schema(
 
 contactSchema.index({ createdAt: -1, _id: -1 });
 contactSchema.index({ status: 1, createdAt: -1, _id: -1 });
+contactSchema.index({ ownerId: 1, authorType: 1, createdAt: -1, _id: -1 });
 
 export type ContactDocument = InferSchemaType<typeof contactSchema>;
 

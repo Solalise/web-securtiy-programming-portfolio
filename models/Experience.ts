@@ -21,6 +21,7 @@ export interface ExperienceDocument {
   learnings?: string;
   images: string[];
   references: Array<{ label: string; url: string }>;
+  published?: boolean;
   featured: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -59,6 +60,7 @@ const experienceSchema = new Schema<ExperienceDocument>(
     learnings: { type: String, trim: true, maxlength: 10000 },
     images: { type: [String], default: [] },
     references: { type: [referenceSchema], default: [] },
+    published: { type: Boolean, default: true },
     featured: { type: Boolean, required: true, default: false, index: true },
   },
   { timestamps: true },

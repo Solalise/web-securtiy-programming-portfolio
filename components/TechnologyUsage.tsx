@@ -6,7 +6,7 @@ import { useState } from "react";
 import type { TechnologyUsage as Usage } from "@/lib/technology-usage";
 
 const categoryOrder = ["Database", "Frontend", "Backend", "Programming Languages", "Security", "Tools"] as const;
-const colors = ["#345b84", "#607fa3", "#8da5bf", "#233d59", "#a8bacd", "#4e6d8e", "#768ca4"];
+const colors = ["#149ddd", "#21698f", "#7dbad7", "#163950", "#a5d5eb", "#4786a7", "#5e9ab8"];
 
 export default function TechnologyUsage({ technologies }: { technologies: Usage[] }) {
   const [activeKey, setActiveKey] = useState<string | null>(null);

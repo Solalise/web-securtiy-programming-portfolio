@@ -8,6 +8,8 @@ const securitySchema = new Schema({ title: { ...text, required: true, maxlength:
 const projectSchema = new Schema(
   {
     slug: { type: String, required: true, trim: true, unique: true },
+    interactionSlugSince: { type: Date },
+    interactionHistory: { type: [{ slug: String, from: Date, until: Date }], default: undefined },
     title: { type: String, required: true, trim: true },
     summary: { type: String, required: true, trim: true },
     category: { type: String, required: true, trim: true },
@@ -24,6 +26,7 @@ const projectSchema = new Schema(
     period: { type: String, trim: true },
     teamSize: { type: String, trim: true },
     status: { type: String, required: true, trim: true },
+    published: { type: Boolean, default: true },
     featured: { type: Boolean, required: true, default: false },
     developmentSteps: { type: [stepSchema], default: [] },
     problemRecords: { type: [problemSchema], default: [] },

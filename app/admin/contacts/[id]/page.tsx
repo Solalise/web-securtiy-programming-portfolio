@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { saveContactAnswerAction } from "@/actions/contacts";
 import DeleteContactAnswerButton from "@/components/DeleteContactAnswerButton";
+import FormSubmitButton from "@/components/FormSubmitButton";
 import DeleteContactButton from "@/components/DeleteContactButton";
 import {
   adminContactContent,
@@ -11,6 +12,7 @@ import {
   getContactStatusLabel,
 } from "@/data/contact";
 import { getAdminContact } from "@/lib/contacts";
+import { requireAdmin } from "@/lib/require-admin";
 
 export const metadata: Metadata = { title: adminContactContent.detailTitle };
 export const dynamic = "force-dynamic";
@@ -18,6 +20,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminContactDetailPage({
   params,
 }: PageProps<"/admin/contacts/[id]">) {
+  await requireAdmin();
   const { id } = await params;
   const contact = await getAdminContact(id);
   if (!contact) notFound();
@@ -42,13 +45,14 @@ export default async function AdminContactDetailPage({
       </div>
 
       <dl className="mt-8 grid gap-5 rounded-xl border border-zinc-200 bg-zinc-50 p-6 sm:grid-cols-2">
-        <Info label="이름" value={contact.name} />
+        <Info label="문의 유형" value={`${contact.authorType === "member" ? "회원" : "비회원"} · ${contact.isPrivate ? "비공개" : "공개"}`} /><Info label="이름" value={contact.name} />
         <Info label="이메일" value={contact.email} />
         <Info label="접수일" value={formatDateTime(contact.createdAt)} />
         <Info label="수정일" value={formatDateTime(contact.updatedAt)} />
       </dl>
 
       <section className="mt-6 rounded-xl border border-zinc-200 bg-white p-6 sm:p-8">
+        {contact.projectSnapshot ? <p className="mb-5 text-sm text-zinc-600">관련 프로젝트 (작성 당시): {contact.projectSnapshot.title} · {contact.projectSnapshot.category}</p> : null}
         <h2 className="text-lg font-bold text-zinc-950">문의 내용</h2>
         <p className="mt-5 whitespace-pre-wrap break-words text-sm leading-7 text-zinc-700 sm:text-base sm:leading-8">
           {contact.content}
@@ -69,9 +73,7 @@ export default async function AdminContactDetailPage({
             defaultValue={contact.answer}
             className="w-full rounded-lg border border-zinc-300 bg-white px-4 py-3 text-sm leading-7 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
           />
-          <button type="submit" className="mt-4 min-h-10 rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white hover:bg-blue-700" style={{ color: "#ffffff" }}>
-            답변 저장
-          </button>
+          <FormSubmitButton>답변 저장</FormSubmitButton>
         </form>
         {contact.answer ? (
           <div className="mt-3">

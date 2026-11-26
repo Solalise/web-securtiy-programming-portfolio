@@ -1,0 +1,27 @@
+title = "Portfolio secret detection"
+[extend]
+useDefault = true
+
+# Keep all built-in rules; detect project-specific assignments even at low entropy.
+[[rules]]
+id = "portfolio-secret-assignment"
+description = "Hardcoded portfolio authentication secret or password"
+regex = '''(?i)(?:AUTH_SECRET|CONTACT_ACCESS_SECRET|CONTACT_RATE_LIMIT_SECRET|ADMIN_PASSWORD|passwordHash)\s*[=:]\s*["']([^"'\r\n]{8,})["']'''
+secretGroup = 1
+
+[[rules]]
+id = "portfolio-mongodb-credentials"
+description = "MongoDB URI with embedded credentials"
+regex = '''mongodb(?:\+srv)?://[^\s/:@"']+:[^\s/@"']+@[^\s"']+'''
+
+# Only exact, visibly fictional test values; no file/folder bypasses.
+[[allowlists]]
+description = "Explicit non-production examples and isolated fixture values only"
+regexTarget = "secret"
+regexes = [
+  '''^replace-with-(?:a-long-random-secret|at-least-12-characters)$''',
+  '''^mongodb\+srv://USERNAME:PASSWORD@cluster\.example\.mongodb\.net/DATABASE$''',
+  '''^offline-(?:verification-only-never-use-for-authentication-2026|contact-access-only-never-use-in-production-2026|rate-limit-only-never-use-in-production-2026|only-not-a-real-account)$''',
+  '''^(?:test-only-secret|test-only-secret-that-is-long-enough-for-tests|isolated-test-secret-with-at-least-32-characters)$''',
+  '''^(?:old-hash|new-hash|PRIVATE_HASH|hashed|hash|legacy-hash|member-hash|admin-hash|injected|INJECTED|SECRET HASH|SECRET_PASSWORD|PRIVATE_PASSWORD)$''',
+]

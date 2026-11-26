@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 
 import {
   submitContactAction,
@@ -16,7 +17,9 @@ const initialContactFormState: ContactFormState = {
   message: "",
 };
 
-export default function ContactForm() {
+export default function ContactForm({ signedIn = false, projects = [], initialName = "", initialEmail = "" }: {
+  signedIn?: boolean; projects?: { id: string; title: string }[]; initialName?: string; initialEmail?: string;
+}) {
   const [state, formAction, isPending] = useActionState(
     submitContactAction,
     initialContactFormState,
@@ -24,6 +27,7 @@ export default function ContactForm() {
   return (
     <form
       action={formAction}
+      aria-busy={isPending}
       className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8"
     >
       {state.message ? (
@@ -47,6 +51,7 @@ export default function ContactForm() {
             required
             maxLength={50}
             autoComplete="name"
+            defaultValue={initialName}
             className={inputClassName}
           />
         </FormField>
@@ -59,6 +64,7 @@ export default function ContactForm() {
             required
             maxLength={254}
             autoComplete="email"
+            defaultValue={initialEmail}
             className={inputClassName}
           />
         </FormField>
@@ -89,6 +95,14 @@ export default function ContactForm() {
         </FormField>
 
         <div className="sm:col-span-2">
+          <label htmlFor="projectId" className="text-sm font-semibold text-zinc-800">관련 프로젝트 (선택)</label>
+          <select id="projectId" name="projectId" className={inputClassName} aria-invalid={Boolean(state.fieldErrors?.projectId)} aria-describedby={state.fieldErrors?.projectId ? "project-error" : undefined}>
+            <option value="">일반 문의</option>
+            {projects.map(project => <option key={project.id} value={project.id}>{project.title}</option>)}
+          </select>
+          {state.fieldErrors?.projectId ? <p id="project-error" className="mt-2 text-sm text-red-600">{state.fieldErrors.projectId}</p> : null}
+        </div>
+        <div className="sm:col-span-2">
           <FormField label="내용" name="content" error={state.fieldErrors?.content}>
             <textarea
               id="content"
@@ -101,7 +115,7 @@ export default function ContactForm() {
           </FormField>
         </div>
 
-        <FormField
+        {!signedIn ? <FormField
           label="작성 비밀번호"
           name="password"
           error={state.fieldErrors?.password}
@@ -120,7 +134,7 @@ export default function ContactForm() {
           <p id="password-hint" className="mt-2 text-xs leading-5 text-zinc-500">
             비밀글 열람과 작성글 수정·삭제에 사용합니다. 8자 이상 입력해 주세요.
           </p>
-        </FormField>
+        </FormField> : <p className="self-center text-sm text-zinc-600">로그인 계정으로 문의를 관리합니다. 별도 비밀번호가 필요하지 않습니다.</p>}
 
         <label className="flex items-center gap-3 self-end pb-3 text-sm font-semibold text-zinc-800">
           <input
@@ -150,14 +164,7 @@ export default function ContactForm() {
         ) : null}
       </div>
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="mt-7 inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-blue-600 px-6 text-sm font-bold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300 sm:w-auto"
-        style={{ color: "#ffffff" }}
-      >
-        {isPending ? "등록 중..." : "문의 등록"}
-      </button>
+      <SubmitContactButton />
     </form>
   );
 }
@@ -181,5 +188,19 @@ function FormField({
       {children}
       {error ? <p className="mt-2 text-xs text-red-600">{error}</p> : null}
     </div>
+  );
+}
+
+function SubmitContactButton() {
+  const { pending } = useFormStatus();
+  return (
+      <button
+        type="submit"
+        disabled={pending}
+        className="mt-7 inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-blue-600 px-6 text-sm font-bold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300 sm:w-auto"
+        style={{ color: "#ffffff" }}
+      >
+        {pending ? "등록 중..." : "문의 등록"}
+      </button>
   );
 }

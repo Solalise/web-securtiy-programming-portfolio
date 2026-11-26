@@ -1,14 +1,18 @@
+import { recordAdminMutation } from "@/lib/security-events";
+import { requireAdmin } from "@/lib/require-admin";
 import "server-only";
 
 import { isValidObjectId, type HydratedDocument } from "mongoose";
 
-import { heroContent } from "@/data/site";
+import { heroContent, quickLinks } from "@/data/site";
+import { isSafeUrl } from "@/lib/case-study";
 import { connectDB } from "@/lib/mongodb";
 import PortfolioItemModel, { type PortfolioItemDocument } from "@/models/PortfolioItem";
 import SiteContentModel from "@/models/SiteContent";
 import type { PortfolioItem, PortfolioItemKind, SiteContent } from "@/types/portfolio-content";
 
 export const defaultSiteContent: SiteContent = {
+  links: { github: quickLinks.find(link => link.icon === "github")?.href || "", blog: quickLinks.find(link => link.icon === "blog")?.href || "" },
   hero: { eyebrow: heroContent.eyebrow, titleBefore: heroContent.titleBefore, titleAccent: heroContent.titleAccent, titleAfter: heroContent.titleAfter, description: heroContent.description },
   about: {
     initials: "BW", profileImage: undefined, name: "최보원", schoolMajor: "중부대학교 / 정보보호학과", club: "멋쟁이사자처럼 14기",
@@ -24,16 +28,22 @@ export const defaultSiteContent: SiteContent = {
 export async function getSiteContent(): Promise<SiteContent> {
   await connectDB();
   const document = await SiteContentModel.findOne({ key: "main" }).lean<SiteContent>().exec();
-  return document ? { hero: document.hero, about: document.about } : defaultSiteContent;
+  return document ? { hero: document.hero, about: document.about, links: {
+    github: document.links?.github && isSafeUrl(document.links.github) ? document.links.github : defaultSiteContent.links!.github,
+    blog: document.links?.blog && isSafeUrl(document.links.blog) ? document.links.blog : defaultSiteContent.links!.blog,
+    email: typeof document.links?.email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(document.links.email) ? document.links.email : undefined,
+  } } : defaultSiteContent;
 }
 
 export async function saveSiteContent(content: SiteContent): Promise<void> {
+  const securityActor = await requireAdmin();
   await connectDB();
   await SiteContentModel.updateOne({ key: "main" }, { $set: { ...content, key: "main" } }, { upsert: true, runValidators: true });
+  await recordAdminMutation("site.update", securityActor.user.id, "main");
 }
 
 function toItem(document: HydratedDocument<PortfolioItemDocument>): PortfolioItem {
-  return { id: document._id.toString(), kind: document.kind, title: document.title, description: document.description || undefined, year: document.year, category: document.category || undefined, status: document.status, achievedAt: document.achievedAt || undefined, order: document.order, organization: document.organization || undefined, date: document.date || undefined, period: document.period || undefined, link: document.link || undefined };
+  return { id: document._id.toString(), kind: document.kind, title: document.title, description: document.description || undefined, year: document.year, category: document.category || undefined, status: document.status, achievedAt: document.achievedAt || undefined, order: document.order, organization: document.organization || undefined, date: document.date || undefined, period: document.period || undefined, link: document.link && isSafeUrl(document.link) ? document.link : undefined };
 }
 
 export async function getPortfolioItems(kind: PortfolioItemKind): Promise<PortfolioItem[]> {
@@ -43,18 +53,23 @@ export async function getPortfolioItems(kind: PortfolioItemKind): Promise<Portfo
 }
 
 export async function savePortfolioItem(id: string | undefined, input: Omit<PortfolioItem, "id">): Promise<void> {
+  const securityActor = await requireAdmin();
   await connectDB();
   if (id) {
     if (!isValidObjectId(id)) throw new Error("Invalid item id");
     const result = await PortfolioItemModel.findByIdAndUpdate(id, input, { runValidators: true }).exec();
     if (!result) throw new Error("Item not found");
+    await recordAdminMutation("portfolio.update", securityActor.user.id, id);
     return;
   }
-  await PortfolioItemModel.create(input);
+  const created = await PortfolioItemModel.create(input);
+  await recordAdminMutation("portfolio.create", securityActor.user.id, created?._id?.toString());
 }
 
 export async function removePortfolioItem(id: string): Promise<void> {
+  const securityActor = await requireAdmin();
   if (!isValidObjectId(id)) throw new Error("Invalid item id");
   await connectDB();
-  await PortfolioItemModel.findByIdAndDelete(id).exec();
+  const removed = await PortfolioItemModel.findByIdAndDelete(id).exec();
+  if (removed) await recordAdminMutation("portfolio.delete", securityActor.user.id, id);
 }

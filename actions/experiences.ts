@@ -1,5 +1,6 @@
 "use server";
 
+import { isSafeUrl } from "@/lib/case-study";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -25,7 +26,8 @@ const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const statuses = new Set<ExperienceStatus>(["completed", "in-progress"]);
 
 function getText(formData: FormData, name: string, maxLength: number): string {
-  return String(formData.get(name) ?? "").trim().slice(0, maxLength);
+  const value = formData.get(name);
+  return typeof value === "string" && value.length <= maxLength ? value.trim() : "";
 }
 
 function getList(formData: FormData, name: string, maxItems = 20): string[] {
@@ -36,14 +38,7 @@ function getList(formData: FormData, name: string, maxItems = 20): string[] {
     .slice(0, maxItems);
 }
 
-function isHttpUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" || url.protocol === "http:";
-  } catch {
-    return false;
-  }
-}
+function isHttpUrl(value: string): boolean { return Boolean(value) && isSafeUrl(value); }
 
 function getReferences(formData: FormData): ExperienceReference[] {
   return getText(formData, "references", 8000)
@@ -65,6 +60,7 @@ function parseExperienceForm(formData: FormData): {
   input?: ExperienceInput;
   error?: "required" | "invalid-category" | "invalid-status" | "invalid-date" | "invalid-url";
 } {
+  if (formData.has("published") && !["public", "private"].includes(String(formData.get("published")))) return { error: "invalid-status" };
   const categoryValue = getText(formData, "category", 30) as ExperienceCategory;
   if (!categories.has(categoryValue)) return { error: "invalid-category" };
   const status = getText(formData, "status", 20) as ExperienceStatus;
@@ -111,12 +107,16 @@ function parseExperienceForm(formData: FormData): {
       learnings: getText(formData, "learnings", 10000) || undefined,
       images,
       references,
-      featured: formData.get("featured") === "on",
+      published: formData.get("published") !== "private",
+    featured: formData.get("featured") === "on",
     },
   };
 }
 
 function refreshExperiencePaths(id?: string): void {
+  revalidatePath("/admin");
+  revalidatePath("/contact/new");
+  revalidatePath("/about");
   revalidatePath("/");
   revalidatePath("/experiences");
   revalidatePath("/admin/experiences");

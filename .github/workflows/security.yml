@@ -1,0 +1,57 @@
+name: Code and security checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  secrets:
+    name: Secrets (files and full history)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install checksum-verified official Gitleaks
+        run: node scripts/install-gitleaks.cjs
+      - name: Scan current Git files
+        run: node scripts/scan-secrets.cjs files
+      - name: Scan complete commit history
+        if: ${{ !cancelled() }}
+        run: node scripts/scan-secrets.cjs history
+  quality:
+    name: Types, lint, security tests, build and audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: TypeScript and Next route types (offline)
+        run: npm run typecheck
+      - name: ESLint
+        run: npm run lint
+      - name: Security and regression tests (offline)
+        run: npm run test:security
+      - name: Production build (offline)
+        run: npm run build:check
+      - name: Dependency audit (high and critical block)
+        if: ${{ !cancelled() }}
+        run: npm run audit:dependencies

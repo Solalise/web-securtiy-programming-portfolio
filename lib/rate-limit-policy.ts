@@ -1,0 +1,23 @@
+// All limits use the existing shared MongoDB fixed window; TTL cleanup is asynchronous.
+export const rateLimitPolicy = {
+  windowMilliseconds: 15 * 60 * 1000,
+  loginAccount: 10, loginAddress: 40, contactCreate: 5, contactUnlock: 10,
+  signupAddress: 5, signupEmail: 3,
+  contactMemberCreate: 5,
+  contactUpdate: { actor: 20, address: 40 },
+  contactDelete: { actor: 10, address: 20 },
+  like: { actor: 60, address: 120 },
+  commentCreate: { actor: 10, address: 30 },
+  commentUpdate: { actor: 30, address: 60 },
+  commentDelete: { actor: 30, address: 60 },
+  guestbookCreate: { actor: 5, address: 15 },
+  guestbookUpdate: { actor: 20, address: 40 },
+  guestbookDelete: { actor: 10, address: 20 },
+  bookmarkAdd: { actor: 40, address: 100 },
+  bookmarkRemove: { actor: 60, address: 120 },
+  bookmarkMerge: { actor: 5, address: 15 },
+  profileName: { actor: 5, address: 15 },
+  profilePassword: { actor: 5, address: 15 },
+  view: { actor: 60, address: 120 },
+  viewWindowMilliseconds: 30 * 60 * 1000,
+} as const;

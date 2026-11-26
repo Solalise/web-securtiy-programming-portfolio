@@ -2,20 +2,21 @@ import "server-only";
 
 import { redirect } from "next/navigation";
 
-import { auth } from "@/auth";
-import { connectDB } from "@/lib/mongodb";
-import AdminUser from "@/models/AdminUser";
+import { getVerifiedUser } from "@/lib/require-user";
+import { recordSecurityEvent } from "@/lib/security-events";
+
+export async function getVerifiedAdmin() {
+  const session = await getVerifiedUser();
+  return session?.user.role === "admin" ? session : null;
+}
 
 export async function requireAdmin() {
-  const session = await auth();
+  const session = await getVerifiedUser();
 
   if (!session?.user || session.user.role !== "admin") {
+    await recordSecurityEvent({ code: "admin_denied", operation: "admin.guard", ...(session ? { actorId: session.user.id } : {}) });
     redirect("/login");
   }
-
-  if (!/^[a-f0-9]{24}$/i.test(session.user.id ?? "")) redirect("/login");
-  await connectDB();
-  if (!(await AdminUser.exists({ _id: session.user.id, role: "admin" }))) redirect("/login");
 
   return session;
 }

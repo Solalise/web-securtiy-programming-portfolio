@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { auth } from "@/auth";
 import {
   saveContactAnswerAction,
   unlockContactAction,
@@ -15,8 +14,7 @@ import {
   getContactCategoryLabel,
   getContactStatusLabel,
 } from "@/data/contact";
-import { hasContactAccess } from "@/lib/contact-access";
-import { getPublicContact } from "@/lib/contacts";
+import { getContactView } from "@/lib/contacts";
 
 export const dynamic = "force-dynamic";
 
@@ -27,26 +25,26 @@ type ContactDetailPageProps = {
 
 export async function generateMetadata({ params }: Pick<ContactDetailPageProps, "params">): Promise<Metadata> {
   const { id } = await params;
-  const contact = await getPublicContact(id);
-  return contact
-    ? { title: contact.isPrivate ? contactPageContent.privateTitle : contact.title }
-    : { title: "문의를 찾을 수 없습니다" };
+  const view = await getContactView(id);
+  if (!view) notFound();
+  return {
+    title: view.kind === "readable" && !view.contact.isPrivate ? view.contact.title : contactPageContent.privateTitle,
+    ...(view.kind === "locked" || view.contact.isPrivate ? { robots: { index: false, follow: false } } : {}),
+  };
 }
 
 export default async function ContactDetailPage({
   params,
   searchParams,
 }: ContactDetailPageProps) {
-  const [{ id }, query, session] = await Promise.all([params, searchParams, auth()]);
-  const contact = await getPublicContact(id);
-  if (!contact) notFound();
-
-  const isAdmin = session?.user.role === "admin";
-  const authorHasAccess = await hasContactAccess(id);
-  const canRead = !contact.isPrivate || isAdmin || authorHasAccess;
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const view = await getContactView(id);
+  if (!view) notFound();
+  const contact = view.kind === "readable" ? view.contact : null;
+  const isAdmin = view.kind === "readable" && view.isAdmin;
   const error = Array.isArray(query.error) ? query.error[0] : query.error;
 
-  if (!canRead) {
+  if (!contact) {
     return (
       <section className="mx-auto max-w-xl py-16 sm:py-24">
         <Link href="/contact" className="text-sm font-semibold text-blue-600 hover:text-blue-700">← 문의 목록</Link>
@@ -67,11 +65,12 @@ export default async function ContactDetailPage({
     );
   }
 
-  const canManage = isAdmin || authorHasAccess;
+  const canManage = view.kind === "readable" && view.canManage;
 
   return (
     <article className="a-contact-detail py-16 sm:py-24">
       <Link href="/contact" className="text-sm font-semibold text-blue-600 hover:text-blue-700">← 문의 목록</Link>
+      {error === "too-many-attempts" || error === "save-failed" ? <p role="alert" className="mt-6 text-sm text-red-700">처리하지 못했습니다. 잠시 후 다시 시도해 주세요.</p> : null}
       {error === "unauthorized" ? <p className="mt-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">이 문의를 관리할 권한이 없습니다.</p> : null}
       <header className="mt-8 border-b border-zinc-200 pb-8">
         <div className="flex flex-wrap items-center gap-2">
@@ -87,6 +86,7 @@ export default async function ContactDetailPage({
       </header>
 
       <section className="min-h-52 border-b border-zinc-200 py-10" aria-labelledby="question-title">
+        {contact.projectSnapshot ? <div className="mb-6 rounded-lg bg-zinc-50 p-4 text-sm"><p className="font-semibold">관련 프로젝트 · 작성 당시 정보</p><p className="mt-2">{contact.projectSnapshot.title} · {contact.projectSnapshot.category}</p></div> : null}
         <h2 id="question-title" className="text-lg font-bold text-zinc-950">문의 내용</h2>
         <p className="mt-5 whitespace-pre-wrap break-words text-sm leading-8 text-zinc-700 sm:text-base">{contact.content}</p>
       </section>
@@ -126,7 +126,7 @@ export default async function ContactDetailPage({
         </div>
       ) : null}
 
-      {!isAdmin && !authorHasAccess ? (
+      {contact.authorType === "guest" && !canManage ? (
         <section className="mt-8 rounded-xl border border-zinc-200 bg-zinc-50 p-5" aria-labelledby="author-access-title">
           <h2 id="author-access-title" className="text-sm font-bold text-zinc-900">작성자 관리</h2>
           <p className="mt-2 text-xs leading-5 text-zinc-500">작성 비밀번호를 확인하면 이 문의를 수정하거나 삭제할 수 있습니다.</p>

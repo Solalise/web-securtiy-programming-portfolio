@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AdminSearch } from "@/components/AdminListTools";
+import { adminQuery, type AdminParams } from "@/lib/admin-query";
 
 import DeleteProjectButton from "@/components/DeleteProjectButton";
 import { getAdminProjects } from "@/lib/projects";
@@ -10,8 +12,10 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminProjectsPage() {
-  const projects = await getAdminProjects();
+export default async function AdminProjectsPage({ searchParams }: { searchParams: Promise<AdminParams> }) {
+  const params = await searchParams;
+  const query = adminQuery(params);
+  const projects = await getAdminProjects(params);
 
   return (
     <section className="py-16 sm:py-24">
@@ -33,6 +37,7 @@ export default async function AdminProjectsPage() {
         </Link>
       </div>
 
+      <form className="admin-filters"><AdminSearch q={query.q} /><label>카테고리<input name="category" maxLength={100} defaultValue={typeof params.category === "string" ? params.category : ""} placeholder="전체 / 카테고리명" /></label><button className="admin-button">검색 · 필터 적용</button></form>
       {projects.length > 0 ? (
         <div className="mt-10 overflow-hidden rounded-xl border border-zinc-200 bg-white">
           <div className="hidden grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_7rem_5rem_auto] gap-4 border-b border-zinc-200 bg-zinc-50 px-6 py-3 text-xs font-semibold text-zinc-500 lg:grid">
@@ -50,12 +55,12 @@ export default async function AdminProjectsPage() {
                 className="grid gap-4 px-5 py-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_7rem_5rem_auto] lg:items-center lg:px-6"
               >
                 <div>
-                  <p className="font-semibold text-zinc-950">{project.title}</p>
+                  <p className="font-semibold text-zinc-950">{project.title}</p><p className="admin-muted">{project.published === false ? "비공개" : "공개"} · 생성 {project.createdAt?.slice(0,10)} · 수정 {project.updatedAt?.slice(0,10)}</p>
                   <Link
                     href={`/projects/${project.id}`}
                     className="mt-1 inline-block text-xs text-zinc-500 transition-colors hover:text-blue-600"
                   >
-                    공개 페이지 보기
+                    {project.published === false ? "비공개 (공개 화면 404)" : "공개 페이지 보기"}
                   </Link>
                 </div>
                 <AdminValue label="Slug" value={project.id} mono />

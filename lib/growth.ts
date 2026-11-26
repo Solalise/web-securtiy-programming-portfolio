@@ -1,9 +1,13 @@
+import { recordAdminMutation } from "@/lib/security-events";
+import { requireAdmin } from "@/lib/require-admin";
 import "server-only";
 
 import { isValidObjectId, type HydratedDocument } from "mongoose";
 
 import { connectDB } from "@/lib/mongodb";
 import GrowthEventModel, { type GrowthEventDocument } from "@/models/GrowthEvent";
+import ProjectModel from "@/models/Project";
+import ExperienceModel from "@/models/Experience";
 import type { Experience } from "@/types/experience";
 import type {
   GrowthChartEntry,
@@ -46,26 +50,46 @@ function toGrowthEvent(document: HydratedGrowthEvent): GrowthEvent {
 export async function getGrowthEvents(): Promise<GrowthEvent[]> {
   await connectDB();
   const documents = await GrowthEventModel.find().sort({ date: 1, createdAt: 1 }).exec();
+  const [projects, experiences] = await Promise.all([
+    ProjectModel.find({ published: false }).select({ slug: 1 }).lean().exec(),
+    ExperienceModel.find({ published: false }).select({ _id: 1 }).lean().exec(),
+  ]);
+  const privateProjects = new Set(projects.map(item => item.slug));
+  const privateExperiences = new Set(experiences.map(item => item._id.toString()));
+  return documents.map(toGrowthEvent).filter(item => (!item.linkedProjectId || !privateProjects.has(item.linkedProjectId)) && (!item.linkedExperienceId || !privateExperiences.has(item.linkedExperienceId)));
+}
+
+export async function getAdminGrowthEvents(): Promise<GrowthEvent[]> {
+  await requireAdmin();
+  await connectDB();
+  const documents = await GrowthEventModel.find().sort({ date: 1, createdAt: 1 }).exec();
   return documents.map(toGrowthEvent);
 }
 
 export async function createGrowthEvent(input: GrowthEventInput): Promise<GrowthEvent> {
+  const securityActor = await requireAdmin();
   await connectDB();
-  return toGrowthEvent(await GrowthEventModel.create(input));
+  const created = await GrowthEventModel.create(input);
+  await recordAdminMutation("growth.create", securityActor.user.id, created._id.toString());
+  return toGrowthEvent(created);
 }
 
 export async function updateGrowthEvent(id: string, input: GrowthEventInput): Promise<GrowthEvent> {
+  const securityActor = await requireAdmin();
   if (!isValidObjectId(id)) throw new GrowthEventNotFoundError();
   await connectDB();
   const document = await GrowthEventModel.findByIdAndUpdate(id, input, { returnDocument: "after", runValidators: true }).exec();
   if (!document) throw new GrowthEventNotFoundError();
+  await recordAdminMutation("growth.update", securityActor.user.id, id);
   return toGrowthEvent(document);
 }
 
 export async function deleteGrowthEvent(id: string): Promise<void> {
+  const securityActor = await requireAdmin();
   if (!isValidObjectId(id)) throw new GrowthEventNotFoundError();
   await connectDB();
   if (!await GrowthEventModel.findByIdAndDelete(id).exec()) throw new GrowthEventNotFoundError();
+  await recordAdminMutation("growth.delete", securityActor.user.id, id);
 }
 
 function recordDate(period: string | undefined, fallback: string | undefined): string | null {

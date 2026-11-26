@@ -58,6 +58,7 @@ function parseProjectForm(formData: FormData): {
     demoUrl: getText(formData, "demoUrl") || undefined,
     period: getText(formData, "period") || undefined,
     teamSize: getText(formData, "teamSize") || undefined,
+    published: formData.get("published") !== "private",
     featured: formData.get("featured") === "on",
   };
 
@@ -84,6 +85,9 @@ function parseProjectForm(formData: FormData): {
 }
 
 function revalidateProjectPaths(...slugs: string[]): void {
+  revalidatePath("/admin");
+  revalidatePath("/contact/new");
+  revalidatePath("/about");
   revalidatePath("/");
   revalidatePath("/projects");
   revalidatePath("/admin/projects");
@@ -95,6 +99,7 @@ function revalidateProjectPaths(...slugs: string[]): void {
 }
 
 function validateProjectInput(input: ProjectInput, formData: FormData): boolean {
+  if (formData.has("published") && !["public", "private"].includes(String(formData.get("published")))) return false;
   for (const [name, value] of Object.entries(input)) {
     if (typeof value === "string" && value.length > (["overview", "problem", "role", "troubleshooting"].includes(name) ? 12000 : name === "summary" ? 2000 : ["thumbnail", "githubUrl", "demoUrl"].includes(name) ? 2000 : 200)) return false;
     if (Array.isArray(value) && (value.length > 100 || value.some(item => typeof item !== "string" || item.length > 2000))) return false;

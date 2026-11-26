@@ -1,13 +1,18 @@
+import InteractionControls from "@/components/InteractionControls";
+import ContentComments from "@/components/ContentComments";
+import { contentSummary, publicComments, publicInteractionTarget } from "@/lib/content-interactions";
+import BookmarkButton from "@/components/BookmarkButton";
+import { getBookmarkKeys } from "@/lib/bookmarks";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { formatDevLogDate } from "@/components/DevLogCard";
-import { devLogs, getDevLogById } from "@/data/devlogs";
+import { getPublicPost } from "@/lib/posts";
+import PostBody from "@/components/PostBody";
+import Image from "next/image";
 
-export function generateStaticParams() {
-  return devLogs.map((devLog) => ({ id: devLog.id }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -15,11 +20,10 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const devLog = getDevLogById(id);
+  const devLog = await getPublicPost(id);
 
-  return devLog
-    ? { title: devLog.title, description: devLog.summary }
-    : { title: "개발 로그를 찾을 수 없습니다" };
+  if (!devLog) notFound();
+  return { title: devLog.title, description: devLog.summary };
 }
 
 export default async function DevLogDetailPage({
@@ -28,16 +32,19 @@ export default async function DevLogDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const devLog = getDevLogById(id);
+  const devLog = await getPublicPost(id);
 
   if (!devLog) {
     notFound();
   }
 
+  const keys = await getBookmarkKeys([{ type: "post", id: devLog.id }]);
+  const target = await publicInteractionTarget("post", devLog.id);
+  const [summary, comments] = await Promise.all([contentSummary("post", devLog.id), publicComments("post", devLog.id)]);
   const { problem, cause, solution, learned } = devLog.content;
 
   return (
-    <article className="py-12 sm:py-20">
+    <article className="reading-page py-12 sm:py-20">
       <nav aria-label="현재 위치" className="mb-8 text-sm text-zinc-500">
         <Link href="/devlog" className="transition-colors hover:text-blue-600">
           개발 로그
@@ -75,6 +82,11 @@ export default async function DevLogDetailPage({
         </ul>
       </header>
 
+      <InteractionControls type="post" id={devLog.id} summary={summary} href={target.href} recordView />
+      <BookmarkButton type="post" id={devLog.id} saved={keys.includes(`post:${devLog.id}`)} />
+      <p className="mt-4 text-sm text-slate-500">{devLog.category} · 수정 {formatDevLogDate(devLog.updatedAt)}{devLog.publishedAt ? ` · 공개 ${formatDevLogDate(devLog.publishedAt)}` : ""}</p>
+      {devLog.image ? <Image unoptimized src={devLog.image} alt={devLog.title} width={1000} height={600} className="mt-8 h-auto w-full max-w-3xl rounded-xl" /> : null}
+      {!Object.keys(devLog.content).length ? <div className="mt-12 max-w-3xl"><PostBody body={devLog.body} /></div> : null}
       <div className="mt-12 max-w-3xl space-y-5 border-t border-zinc-200 pt-10 sm:mt-16 sm:space-y-6 sm:pt-12">
         {problem && (
           <DetailSection title="문제">
@@ -121,6 +133,7 @@ export default async function DevLogDetailPage({
           <span aria-hidden="true">←</span> 개발 로그 목록으로
         </Link>
       </div>
+      <ContentComments type="post" id={devLog.id} initialPage={comments} target={{ ...target, windows: [] }} />
     </article>
   );
 }

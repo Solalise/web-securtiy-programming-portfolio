@@ -1,107 +1,11 @@
-import type { Metadata } from "next";
 import Link from "next/link";
-
-import {
-  adminContactContent,
-  contactStatuses,
-  getContactCategoryLabel,
-  getContactStatusLabel,
-  type ContactStatus,
-} from "@/data/contact";
-import { getAdminContacts } from "@/lib/contacts";
-
-export const metadata: Metadata = { title: adminContactContent.title };
+import { getAdminContactPage } from "@/lib/admin-management";
+import { AdminPagination, AdminSearch } from "@/components/AdminListTools";
+import { getContactStatusLabel } from "@/data/contact";
+import type { AdminParams } from "@/lib/admin-query";
 export const dynamic = "force-dynamic";
-
-const statusValues = new Set<string>(contactStatuses.map((item) => item.value));
-
-export default async function AdminContactsPage({
-  searchParams,
-}: PageProps<"/admin/contacts">) {
-  const { status: requestedStatus } = await searchParams;
-  const statusValue = Array.isArray(requestedStatus) ? requestedStatus[0] : requestedStatus;
-  const activeStatus =
-    statusValue && statusValues.has(statusValue)
-      ? (statusValue as ContactStatus)
-      : undefined;
-  const contacts = await getAdminContacts(activeStatus);
-
-  return (
-    <section className="py-16 sm:py-24">
-      <p className="mb-3 text-sm font-semibold text-blue-600">{adminContactContent.eyebrow}</p>
-      <h1 className="text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">
-        {adminContactContent.title}
-      </h1>
-      <p className="mt-4 text-sm leading-6 text-zinc-600">
-        {adminContactContent.description}
-      </p>
-
-      <nav className="mt-8 flex flex-wrap gap-2" aria-label="문의 상태 필터">
-        <FilterLink href="/admin/contacts" active={!activeStatus}>전체</FilterLink>
-        {contactStatuses.map((status) => (
-          <FilterLink
-            key={status.value}
-            href={`/admin/contacts?status=${status.value}`}
-            active={activeStatus === status.value}
-          >
-            {status.label}
-          </FilterLink>
-        ))}
-      </nav>
-
-      {contacts.length > 0 ? (
-        <div className="mt-8 overflow-hidden rounded-xl border border-zinc-200 bg-white">
-          <div className="hidden grid-cols-[minmax(0,0.8fr)_minmax(0,1.8fr)_minmax(0,1fr)_7rem_7rem] gap-4 border-b border-zinc-200 bg-zinc-50 px-6 py-3 text-xs font-semibold text-zinc-500 lg:grid">
-            <span>이름</span><span>제목</span><span>유형</span><span>접수일</span><span>상태</span>
-          </div>
-          <ul className="divide-y divide-zinc-200">
-            {contacts.map((contact) => (
-              <li key={contact.id}>
-                <Link
-                  href={`/admin/contacts/${contact.id}`}
-                  className="grid gap-3 px-5 py-5 transition-colors hover:bg-zinc-50 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.8fr)_minmax(0,1fr)_7rem_7rem] lg:items-center lg:gap-4 lg:px-6"
-                >
-                  <AdminValue label="이름" value={contact.name} />
-                  <AdminValue label="제목" value={`${contact.isPrivate ? "🔒 " : ""}${contact.title}`} emphasized />
-                  <AdminValue label="유형" value={getContactCategoryLabel(contact.category)} />
-                  <AdminValue label="접수일" value={formatDate(contact.createdAt)} />
-                  <AdminValue label="상태" value={getContactStatusLabel(contact.status)} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : (
-        <p className="mt-8 rounded-xl border border-zinc-200 bg-zinc-50 p-6 text-zinc-600">
-          {adminContactContent.emptyMessage}
-        </p>
-      )}
-    </section>
-  );
-}
-
-function FilterLink({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={`rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${active ? "border-blue-600 bg-blue-600 text-white" : "border-zinc-300 bg-white text-zinc-600 hover:border-blue-300 hover:text-blue-600"}`}
-      style={active ? { color: "#ffffff" } : undefined}
-    >
-      {children}
-    </Link>
-  );
-}
-
-function AdminValue({ label, value, emphasized = false }: { label: string; value: string; emphasized?: boolean }) {
-  return (
-    <div className="min-w-0">
-      <p className="text-xs font-semibold text-zinc-400 lg:hidden">{label}</p>
-      <p className={`mt-1 truncate text-sm lg:mt-0 ${emphasized ? "font-semibold text-zinc-950" : "text-zinc-700"}`}>{value}</p>
-    </div>
-  );
-}
-
-function formatDate(date: string): string {
-  return new Intl.DateTimeFormat("ko-KR", { dateStyle: "short" }).format(new Date(date));
+export const metadata = { title: "문의 관리" };
+export default async function Contacts({ searchParams }: { searchParams: Promise<AdminParams> }) {
+  const params = await searchParams, data = await getAdminContactPage(params);
+  return <section><h1>문의 관리</h1><p>회원 소유권과 비회원 비밀번호 정책은 기존 방식으로 유지됩니다.</p><form className="admin-filters"><AdminSearch q={data.q} /><label>답변 상태<select name="status" defaultValue={data.status}><option value="">전체</option><option value="pending">미답변</option><option value="answered">답변 완료</option></select></label><label>작성자<select name="author" defaultValue={data.author}><option value="">전체</option><option value="member">회원</option><option value="guest">비회원</option></select></label><label>공개 여부<select name="privacy" defaultValue={data.privacy}><option value="">전체</option><option value="public">공개</option><option value="private">비공개</option></select></label><button className="admin-button">제목 검색 · 필터</button></form><ul className="admin-list">{data.items.map(item => <li key={item.id}><Link href={`/admin/contacts/${item.id}`}><strong>{item.title}</strong></Link><p className="admin-muted">{item.name} · {item.member ? "회원" : "비회원"} · {item.isPrivate ? "비공개" : "공개"} · {getContactStatusLabel(item.status)} · {item.createdAt.slice(0, 10)}</p></li>)}</ul>{!data.items.length ? <p className="admin-message">조건에 맞는 문의가 없습니다.</p> : null}<AdminPagination path="/admin/contacts" params={params} {...data} /></section>;
 }

@@ -1,16 +1,17 @@
 "use server";
 
+import { adminReturn } from "@/lib/admin-query";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { getExperience } from "@/lib/experiences";
+import { getAdminExperience } from "@/lib/experiences";
 import { createGrowthEvent, deleteGrowthEvent, updateGrowthEvent } from "@/lib/growth";
-import { getProject } from "@/lib/projects";
+import { getAdminProjects } from "@/lib/projects";
 import { requireAdmin } from "@/lib/require-admin";
 import type { GrowthEventInput, GrowthPointType } from "@/types/growth";
 
 const types = new Set<GrowthPointType>(["enrollment", "military", "return", "project", "activity", "lab", "other"]);
-const text = (data: FormData, name: string, max = 1000) => String(data.get(name) ?? "").trim().slice(0, max);
+const text = (data: FormData, name: string, max = 1000) => (typeof data.get(name) === "string" && (data.get(name) as string).length <= max ? (data.get(name) as string).trim() : "");
 const list = (data: FormData, name: string) => [...new Set(text(data, name, 4000).split(/[\n,]/).map((item) => item.trim()).filter(Boolean))].slice(0, 30);
 
 async function parseGrowthEvent(formData: FormData): Promise<GrowthEventInput | null> {
@@ -25,8 +26,8 @@ async function parseGrowthEvent(formData: FormData): Promise<GrowthEventInput | 
   const linkedId = separator > 0 ? linkedRecord.slice(separator + 1) : undefined;
 
   if (!date || !title || !description || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date > new Date().toISOString().slice(0, 10) || !types.has(type) || !Number.isFinite(growthValue) || growthValue < 0 || growthValue > 1000) return null;
-  if (linkType === "project" && (!linkedId || !await getProject(linkedId))) return null;
-  if (linkType === "experience" && (!linkedId || !await getExperience(linkedId))) return null;
+  if (linkType === "project" && (!linkedId || !(await getAdminProjects()).some(project => project.id === linkedId))) return null;
+  if (linkType === "experience" && (!linkedId || !await getAdminExperience(linkedId))) return null;
   if (!["none", "project", "experience"].includes(linkType)) return null;
 
   return {
@@ -43,31 +44,32 @@ async function parseGrowthEvent(formData: FormData): Promise<GrowthEventInput | 
 }
 
 function refreshGrowth(): void {
+  revalidatePath("/admin/growth");
   revalidatePath("/about");
 }
 
 export async function createGrowthEventAction(formData: FormData): Promise<void> {
   await requireAdmin();
   const input = await parseGrowthEvent(formData);
-  if (!input) redirect("/about?error=invalid#growth-admin");
+  if (!input) redirect(`${adminReturn(formData)}?error=invalid#growth-admin`);
   await createGrowthEvent(input);
   refreshGrowth();
-  redirect("/about?saved=created#growth-admin");
+  redirect(`${adminReturn(formData)}?saved=created#growth-admin`);
 }
 
 export async function updateGrowthEventAction(formData: FormData): Promise<void> {
   await requireAdmin();
   const id = text(formData, "databaseId", 100);
   const input = await parseGrowthEvent(formData);
-  if (!input) redirect("/about?error=invalid#growth-admin");
+  if (!input) redirect(`${adminReturn(formData)}?error=invalid#growth-admin`);
   await updateGrowthEvent(id, input);
   refreshGrowth();
-  redirect("/about?saved=updated#growth-admin");
+  redirect(`${adminReturn(formData)}?saved=updated#growth-admin`);
 }
 
 export async function deleteGrowthEventAction(formData: FormData): Promise<void> {
   await requireAdmin();
   await deleteGrowthEvent(text(formData, "databaseId", 100));
   refreshGrowth();
-  redirect("/about?saved=deleted#growth-admin");
+  redirect(`${adminReturn(formData)}?saved=deleted#growth-admin`);
 }

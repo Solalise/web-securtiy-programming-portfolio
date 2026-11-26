@@ -6,6 +6,11 @@ export interface SiteContentDocument extends SiteContent { key: "main"; createdA
 
 const siteContentSchema = new Schema<SiteContentDocument>({
   key: { type: String, required: true, unique: true, enum: ["main"] },
+  links: {
+    github: { type: String, trim: true, maxlength: 500 },
+    blog: { type: String, trim: true, maxlength: 500 },
+    email: { type: String, trim: true, maxlength: 254 },
+  },
   hero: {
     eyebrow: { type: String, required: true, trim: true, maxlength: 100 },
     titleBefore: { type: String, required: true, trim: true, maxlength: 100 },

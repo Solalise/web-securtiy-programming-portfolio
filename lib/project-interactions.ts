@@ -1,6 +1,8 @@
 import "server-only";
 
-import { isValidObjectId, type HydratedDocument } from "mongoose";
+import { type HydratedDocument } from "mongoose";
+import { isObjectId as isValidObjectId, isProjectSlug, isInteractionActor } from "@/lib/input-validation";
+import { commentOwnerIds, isAccountId } from "@/lib/account-identity";
 
 import { connectDB } from "@/lib/mongodb";
 import ProjectCommentModel, {
@@ -60,7 +62,7 @@ export async function getProjectInteractionCounts(
       { $group: { _id: "$projectSlug", count: { $sum: 1 } } },
     ]).exec(),
     ProjectCommentModel.aggregate<{ _id: string; count: number }>([
-      { $match: { projectSlug: { $in: projectSlugs } } },
+      { $match: { projectSlug: { $in: projectSlugs }, status: { $ne: "hidden" } } },
       { $group: { _id: "$projectSlug", count: { $sum: 1 } } },
     ]).exec(),
   ]);
@@ -88,6 +90,7 @@ export async function toggleProjectLike(
   projectSlug: string,
   userId: string,
 ): Promise<{ count: number; liked: boolean }> {
+  if (!isProjectSlug(projectSlug) || !isInteractionActor(userId)) throw new Error("Invalid interaction.");
   await connectDB();
   await ProjectLikeModel.init();
 
@@ -120,7 +123,7 @@ export async function toggleProjectLike(
 
 export async function getProjectComments(projectSlug: string): Promise<ProjectComment[]> {
   await connectDB();
-  const comments = await ProjectCommentModel.find({ projectSlug })
+  const comments = await ProjectCommentModel.find({ projectSlug, status: { $ne: "hidden" } })
     .sort({ createdAt: -1, _id: -1 })
     .exec();
 
@@ -133,6 +136,7 @@ export async function getProjectCommentsBySlugs(
   await connectDB();
   const comments = await ProjectCommentModel.find({
     projectSlug: { $in: projectSlugs },
+    status: { $ne: "hidden" },
   })
     .sort({ createdAt: -1, _id: -1 })
     .exec();
@@ -148,20 +152,23 @@ export async function createProjectComment(input: {
   authorName: string;
   content: string;
 }): Promise<void> {
+  if (!isProjectSlug(input.projectSlug) || typeof input.authorName !== "string" || !input.authorName.trim() || input.authorName.length > 80 || typeof input.content !== "string" || !input.content.trim() || input.content.length > 1000 || !isInteractionActor(input.authorId)) throw new Error("Invalid comment.");
   await connectDB();
-  await ProjectCommentModel.create(input);
+  await ProjectCommentModel.create({ projectSlug: input.projectSlug, authorId: input.authorId, authorName: input.authorName, content: input.content });
 }
 
 export async function updateProjectComment(input: {
+  projectSlug: string;
   commentId: string;
   authorId: string;
   content: string;
 }): Promise<void> {
-  if (!isValidObjectId(input.commentId)) throw new ProjectCommentNotFoundError();
+  if (!isValidObjectId(input.commentId) || !isProjectSlug(input.projectSlug)) throw new ProjectCommentNotFoundError();
+  if (!isAccountId(input.authorId)) throw new ProjectCommentForbiddenError();
+  if (typeof input.content !== "string" || !input.content.trim() || input.content.length > 1000) throw new Error("Invalid comment.");
   await connectDB();
-
   const comment = await ProjectCommentModel.findOneAndUpdate(
-    { _id: input.commentId, authorId: input.authorId },
+    { _id: input.commentId, projectSlug: input.projectSlug, authorId: { $in: commentOwnerIds(input.authorId) } },
     { content: input.content },
     { runValidators: true, returnDocument: "after" },
   ).exec();
@@ -174,15 +181,18 @@ export async function updateProjectComment(input: {
 }
 
 export async function deleteProjectComment(input: {
+  projectSlug: string;
   commentId: string;
   authorId: string;
 }): Promise<void> {
-  if (!isValidObjectId(input.commentId)) throw new ProjectCommentNotFoundError();
+  if (!isValidObjectId(input.commentId) || !isProjectSlug(input.projectSlug)) throw new ProjectCommentNotFoundError();
+  if (!isAccountId(input.authorId)) throw new ProjectCommentForbiddenError();
   await connectDB();
 
   const comment = await ProjectCommentModel.findOneAndDelete({
     _id: input.commentId,
-    authorId: input.authorId,
+    projectSlug: input.projectSlug,
+    authorId: { $in: commentOwnerIds(input.authorId) },
   }).exec();
 
   if (comment) return;
