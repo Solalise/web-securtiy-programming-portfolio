@@ -5,7 +5,7 @@ import { getProjects } from "@/lib/projects";
 export async function HomeIntroduction() {
   const content = await getSiteContent().catch(() => defaultSiteContent);
   return <section id="home-intro" className="a-section home-intro">
-    <div><p className="eyebrow">ABOUT ME</p><h2 className="section-title mt-3">만들고, 이해하고,<br />안전하게 연결합니다.</h2></div>
+    <div><p className="eyebrow">ABOUT ME</p><h2 className="section-title mt-3">웹 보안에 관심을 가지고 공부중인 <span className="home-intro-highlight">초보 개발자</span>입니다.</h2></div>
     <div><p>{content.about.paragraphs[0]}</p><p className="mt-4">{content.about.securityFocus}</p><Link href="/about" className="text-link mt-4">자기소개와 성장 기록</Link></div>
   </section>;
 }
@@ -19,5 +19,5 @@ export async function HomeSkills() {
 }
 
 export function HomeContact() {
-  return <section className="a-section home-contact"><p className="eyebrow">LET’S CONNECT</p><h2 className="section-title mt-3">함께 이야기해요.</h2><p>프로젝트와 개발에 대한 질문, 협업 제안을 남겨주세요. 작성한 문의에서 답변을 확인할 수 있습니다.</p><Link href="/contact" className="a-button a-button-primary">연락 및 문의</Link></section>;
+  return <section className="a-section home-contact"><p className="eyebrow">LET’S CONNECT</p><h2 className="section-title mt-3">궁금한 점이 있다면,<br className="sm:hidden" /> <span className="home-intro-highlight">이곳에 남겨주세요!</span></h2><p>프로젝트에 대한 질문부터 협업 제안까지, 편하게 남겨주세요. 남겨주신 문의에 정성껏 답변드리겠습니다.</p><Link href="/contact" className="a-button a-button-primary">문의하러 가기 <span aria-hidden="true">→</span></Link></section>;
 }

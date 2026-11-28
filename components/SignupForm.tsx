@@ -12,8 +12,8 @@ export default function SignupForm() {
   const fields = [
     { name: "name", label: "닉네임", type: "text", autoComplete: "nickname", minLength: 2, maxLength: 30 },
     { name: "email", label: "이메일", type: "email", autoComplete: "email", maxLength: 254 },
-    { name: "password", label: "비밀번호", type: "password", autoComplete: "new-password", minLength: 12, maxLength: 72 },
-    { name: "confirmPassword", label: "비밀번호 확인", type: "password", autoComplete: "new-password", minLength: 12, maxLength: 72 },
+    { name: "password", label: "비밀번호", type: "password", autoComplete: "new-password", minLength: 9, maxLength: 72 },
+    { name: "confirmPassword", label: "비밀번호 확인", type: "password", autoComplete: "new-password", minLength: 9, maxLength: 72 },
   ] as const;
   return <form action={action} className="mt-8 space-y-5 rounded-xl border border-zinc-200 bg-white p-6 sm:p-8">
     {state.message ? <p role="alert" className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{state.message}</p> : null}
@@ -23,7 +23,7 @@ export default function SignupForm() {
       return <div key={field.name}>
         <label htmlFor={`signup-${field.name}`} className="block text-sm font-semibold text-zinc-800">{label}</label>
         <input {...input} id={`signup-${field.name}`} required className={inputClass} aria-invalid={Boolean(error)} aria-describedby={[field.name === "password" ? "password-policy" : "", error ? `${field.name}-error` : ""].filter(Boolean).join(" ") || undefined} />
-        {field.name === "password" ? <p id="password-policy" className="mt-2 text-sm text-zinc-600">12자 이상, UTF-8 기준 72바이트 이하로 입력해 주세요.</p> : null}
+        {field.name === "password" ? <p id="password-policy" className="mt-2 text-sm text-zinc-600">9자 이상 입력해 주세요.</p> : null}
         {error ? <p id={`${field.name}-error`} className="mt-2 text-sm text-red-700">{error}</p> : null}
       </div>;
     })}

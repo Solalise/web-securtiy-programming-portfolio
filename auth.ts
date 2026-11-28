@@ -14,7 +14,22 @@ import { getAuditFingerprint } from "@/lib/request-identity";
 
 export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
   secret: getAuthSecret(),
-  logger: { error() { console.error("Authentication request failed."); } },
+  logger: {
+    error(error) {
+      // Keep credentials, tokens and database connection strings out of logs.
+      if (process.env.NODE_ENV === "development") {
+        const type = "type" in error ? String(error.type) : error.name;
+        const details = error.cause;
+        const cause = details && typeof details === "object" && "err" in details
+          ? details.err
+          : undefined;
+        const causeName = cause instanceof Error ? cause.name : "unknown";
+        console.error(`Authentication request failed. type=${type}; cause=${causeName}`);
+        return;
+      }
+      console.error("Authentication request failed.");
+    },
+  },
   session: { strategy: "jwt" },
   pages: { signIn: "/login" },
   providers: [

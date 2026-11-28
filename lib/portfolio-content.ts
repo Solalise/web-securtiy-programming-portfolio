@@ -16,7 +16,7 @@ export const defaultSiteContent: SiteContent = {
   hero: { eyebrow: heroContent.eyebrow, titleBefore: heroContent.titleBefore, titleAccent: heroContent.titleAccent, titleAfter: heroContent.titleAfter, description: heroContent.description },
   about: {
     initials: "BW", profileImage: undefined, name: "최보원", schoolMajor: "중부대학교 / 정보보호학과", club: "멋쟁이사자처럼 14기",
-    interestSummary: "웹 보안 / 백엔드 개발 / 취약점 분석",
+    interestSummary: "웹 보안 / 취약점 분석 / 시큐어 코딩",
     paragraphs: ["정보보호학과에서 웹 개발과 보안을 함께 공부하고 있습니다.", "기능 구현에 그치지 않고 웹 애플리케이션의 동작 구조와 보안 문제의 원인을 이해하는 개발자를 목표로 합니다."],
     securityFocus: "웹 애플리케이션의 동작 원리와 취약점 발생 원인을 이해하고, 실제 실습 환경에서 취약점을 분석하며 대응 방법을 학습하는 데 관심을 가지고 있습니다.",
     currentStudy: "웹 서비스의 인증·인가, 입력값 검증, 세션 관리, 데이터베이스 연동 등 백엔드 구현과 연결되는 웹 보안 원리를 학습하고 있습니다.",

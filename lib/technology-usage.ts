@@ -11,7 +11,7 @@ export const technologyAliases: Record<string, string> = {
 export type TechnologyUsage = { name: string; category: string; status: string; usedCount: number; categoryTotal: number; percentage: number; projects: Project[] };
 
 export function normalizeTechnology(value: string): string {
-  const key = value.trim().toLowerCase().replace(/\s+/g, " ");
+  const key = value.trim().toLowerCase().replace(/\s+/g, " ").replace(/^(next\.js|react)\s+\d+(?:\.\d+)*$/, "$1");
   return technologyAliases[key] ?? value.trim().replace(/\s+/g, " ");
 }
 
@@ -19,11 +19,11 @@ function categoriesFor(name: string): string[] {
   const key = name.toLowerCase();
   if (["javascript", "typescript", "python", "java", "c", "c++"].includes(key)) return ["Programming Languages"];
   if (key === "next.js") return ["Frontend", "Backend"];
-  if (["react", "react native", "tailwind css", "html", "css"].includes(key)) return ["Frontend"];
+  if (["react", "react native", "tailwind css", "html", "css", "shadcn/ui", "react flow"].includes(key)) return ["Frontend"];
   if (["node.js", "express.js", "rest api", "next.js server actions", "route handlers"].includes(key)) return ["Backend"];
-  if (["mongodb", "mongoose", "postgresql", "prisma", "mysql"].includes(key)) return ["Database"];
-  if (["auth.js", "bcrypt", "jwt", "web security"].includes(key)) return ["Security"];
-  return ["Tools"];
+  if (["mongodb", "mongodb atlas", "mongoose", "postgresql", "prisma", "mysql"].includes(key)) return ["Database"];
+  if (["auth.js", "bcrypt", "jwt", "git", "github", "github app / api", "github app", "github api", "vercel", "docker", "groq api", "openai", "openai api", "ts-morph"].includes(key)) return ["Tools"];
+  return [];
 }
 
 export function calculateTechnologyUsage(projects: Project[], extraLines: string[]): TechnologyUsage[] {
@@ -34,15 +34,16 @@ export function calculateTechnologyUsage(projects: Project[], extraLines: string
     for (const alias of aliases.split(",").map((value) => value.trim().toLowerCase()).filter(Boolean)) technologyAliases[alias] = name;
     if (name && category) {
       const key = name.toLowerCase();
-      explicitCategories.set(key, new Set([...(explicitCategories.get(key) ?? []), category]));
+      explicitCategories.set(key, new Set([...(explicitCategories.get(key) ?? []), category === "Security" ? "Tools" : category]));
     }
-    return { category, name, status };
+    return { category: category === "Security" ? "Tools" : category, name, status };
   }).filter((item) => item.name);
 
   const map = new Map<string, { name: string; category: string; status: string; projects: Project[] }>();
   for (const project of projects) {
     const unique = new Set(project.techStack.map(normalizeTechnology));
     for (const name of unique) {
+      if (!categoriesFor(name).length) continue;
       const categories = explicitCategories.get(name.toLowerCase()) ?? new Set(categoriesFor(name));
       for (const category of categories) {
         const key = `${category}\u0000${name.toLowerCase()}`;
@@ -54,6 +55,7 @@ export function calculateTechnologyUsage(projects: Project[], extraLines: string
   }
 
   for (const extra of extras) {
+    if (!categoriesFor(extra.name).length) continue;
     const categories = explicitCategories.get(extra.name.toLowerCase()) ?? new Set([extra.category || categoriesFor(extra.name)[0]]);
     for (const category of categories) {
       const key = `${category}\u0000${extra.name.toLowerCase()}`;

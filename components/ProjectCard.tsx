@@ -9,9 +9,11 @@ import ProjectCardDescription from "@/components/ProjectCardDescription";
 import { getProjectStatusLabel } from "@/data/projects";
 import { projectImagePaths } from "@/data/site";
 import type { Project } from "@/types/project";
+import { projectCardTechnologies } from "@/lib/project-card-presentation";
 
 type ProjectCardProps = { project: Project };
 export default function ProjectCard({ project }: ProjectCardProps) {
+  const technologies = projectCardTechnologies(project.techStack);
   return (
     <article className="a-gallery-card project-record group flex h-full flex-col overflow-hidden bg-white">
       <Link
@@ -34,10 +36,9 @@ export default function ProjectCard({ project }: ProjectCardProps) {
             {project.title}
           </Link>
         </h3>
-        {project.bookmarkId ? <BookmarkButton type="project" id={project.bookmarkId} saved={project.bookmarked} /> : null}
-        <ProjectCardDescription summary={project.summary} features={project.features} />
-        <ul className="mt-5 flex flex-wrap gap-2" aria-label="사용 기술">
-          {project.techStack.slice(0, 5).map((tech) => (
+        <ProjectCardDescription summary={project.summary} />
+        {technologies.length ? <ul className="mt-5 flex flex-wrap gap-2" aria-label="핵심 사용 기술">
+          {technologies.map((tech) => (
             <li
               key={tech}
               className="tech-tag"
@@ -45,10 +46,14 @@ export default function ProjectCard({ project }: ProjectCardProps) {
               {tech}
             </li>
           ))}
-        </ul>
-        {project.techStack.length > 5 ? <p className="mt-2 text-sm text-slate-500">외 {project.techStack.length - 5}개 · 상세 페이지에서 전체 기술 확인</p> : null}
-        {project.bookmarkId && project.interactions ? <InteractionControls type="project" id={project.bookmarkId} summary={project.interactions} href={`/projects/${project.id}`} /> : null}
-        <Link href={`/projects/${project.id}`} className="text-link mt-4">자세히 보기</Link>
+        </ul> : null}
+        <div className="project-card-footer">
+          {project.bookmarkId && project.interactions ? <div className="project-card-metrics"><InteractionControls type="project" id={project.bookmarkId} summary={project.interactions} href={`/projects/${project.id}`} /></div> : null}
+          <div className="project-card-actions">
+            {project.bookmarkId ? <BookmarkButton type="project" id={project.bookmarkId} saved={project.bookmarked} /> : null}
+            <Link href={`/projects/${project.id}`} className="text-link">자세히 보기 <span aria-hidden="true">→</span></Link>
+          </div>
+        </div>
       </div>
     </article>
   );

@@ -6,11 +6,11 @@ export const siteIdentity = {
 
 export const heroContent = {
   eyebrow: "WEB DEVELOPMENT · SECURITY",
-  titleBefore: "직접 만들어 보면서,",
+  titleBefore: "여러 프로젝트와 실습을 진행하며,",
   titleAccent: "웹 개발과 보안을",
-  titleAfter: "배우고 있습니다.",
+  titleAfter: "배우는 중입니다.",
   description:
-    "정보보호를 공부하며 웹 개발에도 관심을 갖게 됐습니다. 직접 프로젝트를 만들고, 문제가 생기면 원인을 찾아 해결하는 과정을 기록하고 있습니다.",
+    "취약점 분석과 안전한 구현 방식을 함께 익히고 있습니다.",
   projectsButton: "프로젝트 보기",
   contactButton: "연락하기",
 } as const;
@@ -20,8 +20,6 @@ export const mainNavigation = [
   { href: "/about", label: "About", icon: "about" },
   { href: "/projects", label: "Projects", icon: "projects" },
   { href: "/experiences", label: "Experiences", icon: "experiences" },
-  { href: "/devlog", label: "Dev Log", icon: "devlog" },
-  { href: "/bookmarks", label: "Bookmarks", icon: "bookmark" },
   { href: "/guestbook", label: "Guestbook", icon: "guestbook" },
   { href: "/contact", label: "Contact", icon: "contact" },
 ] as const;

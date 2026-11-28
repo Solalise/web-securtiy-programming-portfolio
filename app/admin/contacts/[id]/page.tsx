@@ -52,6 +52,7 @@ export default async function AdminContactDetailPage({
       </dl>
 
       <section className="mt-6 rounded-xl border border-zinc-200 bg-white p-6 sm:p-8">
+        {contact.customProjectName ? <p className="mb-5 text-sm text-zinc-600">관련 문의 대상 (직접 입력): {contact.customProjectName}</p> : null}
         {contact.projectSnapshot ? <p className="mb-5 text-sm text-zinc-600">관련 프로젝트 (작성 당시): {contact.projectSnapshot.title} · {contact.projectSnapshot.category}</p> : null}
         <h2 className="text-lg font-bold text-zinc-950">문의 내용</h2>
         <p className="mt-5 whitespace-pre-wrap break-words text-sm leading-7 text-zinc-700 sm:text-base sm:leading-8">

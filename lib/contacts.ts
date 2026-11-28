@@ -12,11 +12,11 @@ import ContactRateLimitModel from "@/models/ContactRateLimit";
 import ProjectModel from "@/models/Project";
 import { recordSecurityEvent, recordAdminMutation } from "@/lib/security-events";
 
-export type ContactInput = ContactFields & { password?: string; projectId?: string };
+export type ContactInput = ContactFields & { password?: string; projectId?: string; customProjectName?: string };
 export type ProjectSnapshot = { title: string; slug: string; category: string };
 export type PublicContact = ContactFields & {
   id: string; authorType: "member" | "guest"; status: ContactStatus;
-  projectSnapshot?: ProjectSnapshot; answer?: string; answeredAt?: string; answerUpdatedAt?: string;
+  customProjectName?: string; projectSnapshot?: ProjectSnapshot; answer?: string; answeredAt?: string; answerUpdatedAt?: string;
   createdAt: string; updatedAt: string;
 };
 // Email is explicitly omitted from all public DTOs, including readable public posts.
@@ -46,6 +46,7 @@ function serialize(document: HydratedDocument<ContactDocument>): AdminContact {
     id: document._id.toString(), name: document.name, email: document.email,
     category: document.category as ContactCategory, title: document.title, content: document.content,
     isPrivate: document.isPrivate ?? false, authorType: document.authorType === "member" ? "member" : "guest",
+    customProjectName: document.customProjectName || undefined,
     projectSnapshot: snapshot(document.projectSnapshot), status: normalizeContactStatus(document.status),
     answer: document.answer || undefined, answeredAt: document.answeredAt?.toISOString(), answerUpdatedAt: document.answerUpdatedAt?.toISOString(),
     createdAt: document.createdAt.toISOString(), updatedAt: document.updatedAt.toISOString(),
@@ -64,6 +65,8 @@ export async function createContact(input: ContactInput): Promise<string> {
   const session = await (await import("@/lib/require-user")).getVerifiedUser();
   const projectId = input.projectId;
   if (projectId !== undefined && (typeof projectId !== "string" || (projectId && !isObjectId(projectId)))) throw new InvalidContactProjectError();
+  const customProjectName = input.customProjectName;
+  if (customProjectName !== undefined && (typeof customProjectName !== "string" || !customProjectName.trim() || customProjectName.trim().length > 120 || Boolean(projectId))) throw new InvalidContactProjectError();
   const password = input.password;
   if (!session && (typeof password !== "string" || password.length < 8 || Buffer.byteLength(password, "utf8") > 72)) throw new Error("Invalid guest password.");
   await connectDB();
@@ -77,6 +80,7 @@ export async function createContact(input: ContactInput): Promise<string> {
     : { authorType: "guest", passwordHash: await hash(password!, 12) };
   const document = await ContactModel.create({ ...contactFields(input), ...author, status: "pending",
     ...(projectId ? { projectId, projectSnapshot } : {}),
+    ...(customProjectName ? { customProjectName: customProjectName.trim() } : {}),
   });
   return document._id.toString();
 }

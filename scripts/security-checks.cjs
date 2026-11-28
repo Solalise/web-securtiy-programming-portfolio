@@ -33,6 +33,38 @@ const { parseCaseStudy, isSafeUrl } = load('lib/case-study.ts');
 const empty = { developmentSteps: [], problemRecords: [], securityChecks: [] };
 const parse = value => parseCaseStudy(JSON.stringify(value));
 
+test('source-reviewed project metadata corrects only public RepoTutor stack without mutating stored content or identity', async () => {
+  const source = load('data/projects.ts').projects.find(project => project.id === 'repotutor');
+  const doc = { ...source, _id: testUserId, slug: 'repotutor', techStack: ['MongoDB'], createdAt: new Date(0), updatedAt: new Date(0), published: true };
+  const before = structuredClone(doc);
+  const service = load('lib/projects.ts', { '@/lib/mongodb': { connectDB: async () => {} }, '@/lib/require-admin': { requireAdmin: async () => adminSession }, '@/models/Project': { findOne: filter => ({ exec: async () => doc.published !== false && filter.slug === doc.slug ? doc : null }), findById: () => ({ exec: async () => doc }) } });
+  const project = await service.getProject('repotutor');
+  assert.ok(project.techStack.includes('Prisma')); assert.ok(project.techStack.includes('PostgreSQL')); assert.equal(project.techStack.includes('MongoDB'), false); assert.equal(project.bookmarkId, testUserId);
+  assert.deepEqual((await service.getAdminProject(testUserId)).techStack, ['MongoDB']); assert.deepEqual(doc, before);
+  doc.published = false; assert.equal(await service.getProject('repotutor'), null);
+  assert.equal(await service.getProject('missing-source-project'), null);
+});
+
+test('case studies distinguish source implementation, unexecuted external tests and future work without invented metrics', () => {
+  const { projectStudies } = load('data/project-studies.ts'); const repo = projectStudies.repotutor;
+  assert.ok(repo.scope.includes('소스')); assert.ok(repo.limitations.some(note => note.includes('실행하지 않았습니다')));
+  assert.ok(repo.security.some(item => item.description.includes('메모리 Map')));
+  assert.ok(repo.future.length); assert.ok(repo.evidence.some(item => item.path === 'prisma/schema.prisma'));
+  for (const issue of repo.issues) { assert.ok(issue.problem); assert.ok(issue.approach); assert.ok(issue.result); assert.ok(issue.evidence.length); }
+  assert.equal(JSON.stringify(repo).includes('31→18'), false); assert.equal(JSON.stringify(repo).includes('40→17'), false);
+  assert.equal(projectStudies.travelguard, undefined); // Unknown sources never get fabricated technical reviews.
+});
+
+test('case-study features and technology tables escape HTML and retain unreviewed original records without invented detail', () => {
+  const React = require('react'), { renderToStaticMarkup } = require('react-dom/server');
+  const view = load('components/ProjectStudyDetails.tsx');
+  const project = { title: '<script>title</script>', techStack: ['<img src=x onerror=run()>'], features: ['Original feature: original description'] };
+  const features = renderToStaticMarkup(React.createElement(view.StudyFeatures, { project }));
+  assert.ok(features.includes('Original feature')); assert.ok(features.includes('original description'));
+  const table = renderToStaticMarkup(React.createElement(view.StudyStack, { project }));
+  assert.ok(table.includes('&lt;img')); assert.equal(table.includes('<img src=x'), false); assert.equal(table.includes('<script>'), false);
+});
+
 function securityRepository(initial = {}) {
   const state = { rows: new Map(), budgets: new Map(), writes: 0, reads: 0, options: [], ...initial };
   const query = fn => ({ setOptions: options => { state.options.push(options); return { exec: async () => { if (state.failure) throw Error('storage unavailable'); return fn(); } }; } });
@@ -248,52 +280,33 @@ test('restored growth view retains year selection and complete original selected
   assert.ok(markup.includes('2026'));
   assert.ok(markup.includes('직접 작성한 설명 전체를 보존합니다.'));
   assert.ok(markup.includes('href="/experiences/actual"'));
-  assert.ok(markup.includes('id="growth-year-2023"'));
-  assert.ok(markup.includes('id="growth-year-2026"'));
+  assert.ok(markup.includes('id="growth-year-records"'));
+  assert.ok(!markup.includes('id="growth-year-2026"'));
   assert.ok(!markup.includes('id="growth-year-2025"'));
-  assert.ok(markup.includes('최근 기록'));
+  assert.ok(!markup.includes('최근 기록'));
 });
 
-test('growth year click scrolls to its mounted section, selects it and focuses without a second scroll', () => {
+test('growth year selection shows only that year and previous/next controls wrap without requiring mounted sections', () => {
   const React = require('react');
-  let selected;
-  const { default: Timeline } = load('components/GrowthJourneyTimeline.tsx', {
-    react: { ...React, useMemo: fn => fn(), useState: () => [0, value => { selected = value; }] },
-  });
-  const tree = Timeline({ items: [2023, 2026].map(year => ({ key: String(year), date: `${year}-03-01`, title: String(year), type: 'project', description: '원문', technologies: [] })) });
-  const buttons = [];
-  function walk(node) {
-    if (!node || typeof node !== 'object') return;
-    if (node.type === 'button') buttons.push(node);
-    React.Children.forEach(node.props?.children, walk);
-  }
-  walk(tree);
-  const originalDocument = global.document;
-  const originalWindow = global.window;
-  const calls = [];
-  let reduced = false;
-  let exists = true;
-  try {
-    global.document = { getElementById: id => {
-      assert.equal(id, 'growth-year-2026');
-      return exists ? { scrollIntoView: options => calls.push(options), focus: options => calls.push(options) } : null;
-    } };
-    global.window = { matchMedia: () => ({ matches: reduced }) };
-    const button = buttons.find(item => item.props['aria-controls'] === 'growth-year-2026');
-    assert.ok(button);
-    button.props.onClick();
-    assert.equal(selected, 1);
-    assert.deepEqual(calls, [{ block: 'start', behavior: 'smooth' }, { preventScroll: true }]);
-    reduced = true;
-    button.props.onClick();
-    assert.equal(calls[2].behavior, 'auto');
-    exists = false;
-    button.props.onClick();
-    assert.equal(calls.length, 4);
-  } finally {
-    global.document = originalDocument;
-    global.window = originalWindow;
-  }
+  const { renderToStaticMarkup } = require('react-dom/server');
+  let selected = 0;
+  const { default: Timeline } = load('components/GrowthJourneyTimeline.tsx', { react: { ...React, useMemo: fn => fn(), useState: () => [selected, value => { selected = value; }] } });
+  const items = [2023, 2026].map(year => ({ key: String(year), date: `${year}-03-01`, title: `Record ${year}`, type: 'project', description: `Original ${year}`, technologies: [] }));
+  const render = () => Timeline({ items });
+  const buttons = tree => {
+    const result = [];
+    function walk(node) { if (!node || typeof node !== 'object') return; if (node.type === 'button') result.push(node); React.Children.forEach(node.props?.children, walk); }
+    walk(tree); return result;
+  };
+  let markup = renderToStaticMarkup(render());
+  assert.ok(markup.includes('Original 2023')); assert.ok(!markup.includes('Original 2026'));
+  buttons(render()).filter(button => button.props['aria-controls'])[1].props.onClick();
+  assert.equal(selected, 1); markup = renderToStaticMarkup(render());
+  assert.ok(markup.includes('Original 2026')); assert.ok(!markup.includes('Original 2023'));
+  assert.equal((markup.match(/id="growth-year-records"/g) || []).length, 1);
+  buttons(render()).find(button => button.props['aria-label'] === '다음 연도').props.onClick(); assert.equal(selected, 0);
+  buttons(render()).find(button => button.props['aria-label'] === '이전 연도').props.onClick(); assert.equal(selected, 1);
+  assert.ok(renderToStaticMarkup(Timeline({ items: [] })).includes('관리자 페이지'));
 });
 
 test('About skills use existing records, deduplicate aliases, and never invent example tools', () => {
@@ -383,8 +396,8 @@ test('former starter hero copy is updated for display without mutating saved con
   const saved = { eyebrow: 'WEB SECURITY & BACKEND DEVELOPER', titleBefore: '웹 보안과 백엔드에', titleAccent: '관심 많은', titleAfter: '초보 개발자', description: '직접 작성한 소개' };
   const original = { ...saved };
   const display = presentHero(saved);
-  assert.equal(display.titleBefore, '직접 만들어 보면서,');
-  assert.equal(display.titleAfter, '배우고 있습니다.');
+  assert.equal(display.titleBefore, '여러 프로젝트와 실습을 진행하며,');
+  assert.equal(display.titleAfter, '배우는 중입니다.');
   assert.equal(display.description, saved.description);
   assert.deepEqual(saved, original);
   const custom = { ...saved, titleBefore: '직접 작성한 제목', titleAccent: '', titleAfter: '' };
@@ -409,7 +422,14 @@ test('actual Next Image server rendering accepts the MajorMate viewport', () => 
   assert.ok(!markup.includes('data-nimg="fill"'));
 });
 
-test('project card preserves authored summary and only shows existing non-planned feature records', () => {
+test('project card preserves authored summary and omits verbose feature records', () => {
+  const { projectCardTechnologies } = load('lib/project-card-presentation.ts');
+  const stack = ['Next.js 16', 'React 19', 'TypeScript', 'Tailwind CSS', 'shadcn/ui', 'MongoDB', 'React'];
+  const originalStack = [...stack];
+  assert.deepEqual(projectCardTechnologies(stack), ['TypeScript', 'React', 'Next.js']);
+  assert.deepEqual(projectCardTechnologies(['HTML', 'CSS', 'JavaScript']), ['JavaScript', 'HTML', 'CSS']);
+  assert.deepEqual(projectCardTechnologies(['Python', 'C', 'Node.js', 'AI']), ['Python', 'C', 'Node.js']);
+  assert.deepEqual(stack, originalStack);
   const React = require('react');
   const { renderToStaticMarkup } = require('react-dom/server');
   const { default: Description } = load('components/ProjectCardDescription.tsx');
@@ -417,7 +437,7 @@ test('project card preserves authored summary and only shows existing non-planne
   const original = [...features];
   const markup = renderToStaticMarkup(React.createElement(Description, { summary: '직접 작성한 프로젝트 설명', features }));
   assert.ok(markup.includes('직접 작성한 프로젝트 설명'));
-  assert.ok(markup.includes('관리자 CRUD'));
+  assert.ok(!markup.includes('관리자 CRUD'));
   assert.ok(!markup.includes('결제 기능'));
   assert.ok(!markup.includes('배포 자동화'));
   assert.deepEqual(features, original);
@@ -879,6 +899,8 @@ test('signup validation rejects malformed input and enforces bcrypt byte bounds'
   for (const email of ['', 'bad', 'a@b', 'a b@example.com', 'a'.repeat(250) + '@example.com']) assert.equal(validation.isEmail(email), false);
   for (const name of ['', 'a', '<script>', 'a\nb', 'a'.repeat(31)]) assert.equal(validation.isNickname(name), false);
   assert.equal(validation.isNickname('회원 이름_1'), true);
+  assert.equal(validation.isSignupPassword('x'.repeat(8)), false);
+  assert.equal(validation.isSignupPassword('x'.repeat(9)), true);
   assert.equal(validation.isSignupPassword('x'.repeat(12)), true);
   assert.equal(validation.isSignupPassword('x'.repeat(72)), true);
   assert.equal(validation.isSignupPassword('x'.repeat(73)), false);
@@ -1527,7 +1549,7 @@ test('sidebar navigation retains nested active states and only links to implemen
   assert.equal(isNavigationActive('/projects-extra', '/projects'), false);
   assert.equal(isNavigationActive('/about', '/'), false);
   assert.equal(isNavigationActive('/', '/'), true);
-  assert.deepEqual(mainNavigation.map(item => item.href), ['/', '/about', '/projects', '/experiences', '/devlog', '/bookmarks', '/guestbook', '/contact']);
+  assert.deepEqual(mainNavigation.map(item => item.href), ['/', '/about', '/projects', '/experiences', '/guestbook', '/contact']);
   for (const item of mainNavigation) assert.ok(fs.existsSync(path.join(__dirname, '..', 'app', item.href.slice(1), 'page.tsx')));
 });
 
@@ -1558,7 +1580,8 @@ test('sidebar renders correct guest/member/admin controls and escapes public pro
     assert.ok(markup.includes('aria-current="page"'));
     assert.ok(markup.includes('href="/notices"'));
     assert.equal(markup.includes('<script>unsafe'), false);
-    assert.ok(markup.includes('/test-original-profile.jpg'));
+    assert.ok(markup.includes('sidebar-avatar-icon'));
+    assert.equal(markup.includes('/test-original-profile.jpg'), false);
   }
 });
 
@@ -1610,7 +1633,7 @@ test('Hero reduced-motion mode uses stable accessible text and does not start ty
   } });
   const { renderToStaticMarkup } = require('react-dom/server');
   const markup = renderToStaticMarkup(React.createElement(Typing));
-  assert.ok(markup.includes('웹 보안')); assert.ok(markup.includes('백엔드 개발'));
+  assert.ok(markup.includes('성장중인 초보 개발자'));
   assert.ok(markup.includes('aria-hidden="true"'));
   assert.equal(effects[0](), undefined);
 });
@@ -2022,7 +2045,7 @@ test('post renderer supports fenced code, headings and lists while escaping HTML
 
 test('draft/missing/deleted blog metadata and details consistently throw 404 through public-only access', async () => {
   const fixture = postRepository([storedPost('private-post', { title: 'PRIVATE TITLE', body: 'PRIVATE BODY' }), storedPost('deleted-post', { status: 'published', deletedAt: new Date(0) })]);
-  const page = load('app/devlog/[id]/page.tsx', { '@/lib/posts': fixture.service, '@/lib/bookmarks': {}, '@/components/DevLogCard': {}, '@/components/PostBody': {}, 'next/navigation': { notFound: () => { throw Error('404'); } } });
+  const page = load('components/ArchivedDevLogDetailPage.tsx', { '@/lib/posts': fixture.service, '@/lib/bookmarks': {}, '@/components/DevLogCard': {}, '@/components/PostBody': {}, 'next/navigation': { notFound: () => { throw Error('404'); } } });
   assert.equal(page.dynamic, 'force-dynamic');
   for (const id of ['private-post', 'deleted-post', 'not-existing']) {
     await assert.rejects(page.generateMetadata({ params: Promise.resolve({ id }) }), /404/);
@@ -2656,4 +2679,33 @@ test('new interaction Actions independently enforce owner/admin gates, ignore pr
   data.set('operation', 'update'); data.set('content', 'Illegal rewrite'); assert.equal((await actions.commentAction({}, data)).ok, false);
   assert.equal((await actions.setLikeAction('project', testUserId, 'toggle')).ok, false);
   for (const path of ['/projects', '/devlog', '/mypage/comments', '/mypage/likes', '/admin/comments']) assert.ok(paths.includes(path));
+});
+
+
+test('removed public devlog routes return 404 without reading data', () => {
+ for (const file of ['app/devlog/page.tsx', 'app/devlog/[id]/page.tsx']) {
+  const page = load(file, {'next/navigation': {notFound: () => {throw Error('404');}}});
+  assert.throws(() => page.default(), /404/);
+  assert.equal(fs.readFileSync(path.join(__dirname,'..',file),'utf8').includes('@/lib/posts'), false);
+ }
+});
+test('technology display merges authentication into tools and excludes concepts without inventing Docker usage', () => {
+ const {calculateTechnologyUsage} = load('lib/technology-usage.ts');
+ const items = calculateTechnologyUsage([{id:'a',title:'Example',techStack:['XSS','OWASP','DFS','Next.js 16','React 19','Auth.js','GitHub App / API','Vercel']}], []);
+ assert.equal(items.some(item=>['XSS','OWASP','DFS'].includes(item.name)), false);
+ assert.equal(items.some(item=>item.category==='Security'), false);
+ assert.equal(items.find(item=>item.name==='Auth.js').category, 'Tools');
+ assert.equal(items.some(item=>item.name==='Docker'), false);
+ assert.ok(items.some(item=>item.name==='Next.js'));
+ for(const category of new Set(items.map(item=>item.category))) assert.equal(items.filter(item=>item.category===category).reduce((sum,item)=>sum+item.percentage,0),100);
+});
+
+
+test('custom contact project labels are bounded plain text, separate from verified project snapshots', async () => {
+ const f = contactRepository([], {session: memberSession(testUserId)});
+ await f.service.createContact({...editableContactFields, customProjectName: '  <script>test</script>  '});
+ assert.equal(f.records[0].customProjectName, '<script>test</script>');
+ assert.equal(f.records[0].projectId, undefined); assert.equal(f.records[0].projectSnapshot, undefined);
+ for(const value of ['', ' ', 'x'.repeat(121), {$ne:null}]) await assert.rejects(f.service.createContact({...editableContactFields, customProjectName:value}));
+ await assert.rejects(f.service.createContact({...editableContactFields, projectId:otherUserId, customProjectName:'Other'}));
 });

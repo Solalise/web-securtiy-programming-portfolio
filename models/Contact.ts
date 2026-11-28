@@ -24,6 +24,7 @@ const contactSchema = new Schema(
     },
     // No default: legacy documents remain guest records without a migration.
     authorType: { type: String, enum: ["member", "guest"], immutable: true },
+    customProjectName: { type: String, trim: true, maxlength: 120, immutable: true },
     projectId: { type: Schema.Types.ObjectId, ref: "Project", immutable: true },
     projectSnapshot: {
       type: new Schema({

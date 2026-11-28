@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-const words = ["웹 보안", "웹 개발", "백엔드 개발"];
+const words = ["성장중인 초보 개발자"];
 const subscribe = (callback: () => void) => {
   const query = window.matchMedia("(prefers-reduced-motion: reduce)");
   query.addEventListener("change", callback);
@@ -22,5 +22,5 @@ export default function HeroTyping() {
     }), 130);
     return () => clearInterval(timer);
   }, [reduced]);
-  return <><span className="sr-only">웹 보안, 웹 개발, 백엔드 개발을 공부합니다.</span><span aria-hidden="true" className="typing-word">{reduced ? words[0] : words[frame.word].slice(0, frame.letters)}<span className="typing-cursor">│</span></span></>;
+  return <><span className="sr-only">{words[0]}</span><span aria-hidden="true" className="typing-word">{reduced ? words[0] : words[frame.word].slice(0, frame.letters)}<span className="typing-cursor">│</span></span></>;
 }

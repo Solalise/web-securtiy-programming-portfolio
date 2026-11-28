@@ -1,14 +1,13 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { mainNavigation, quickLinks } from "@/data/site";
 import { isNavigationActive } from "@/lib/navigation";
+import { presentInterestSummary } from "@/lib/about-presentation";
 import { logoutAction } from "@/actions/auth";
 import FormSubmitButton from "@/components/FormSubmitButton";
-import portrait from "@/img/프로필.jpg";
 
 const mobileQuery = "(max-width: 1199px)";
 const subscribe = (callback: () => void) => {
@@ -18,7 +17,7 @@ const subscribe = (callback: () => void) => {
 };
 const getMobileSnapshot = () => window.matchMedia(mobileQuery).matches;
 
-export default function Header({ signedIn = false, isAdmin = false, name = "최보원", imageSrc, subtitle = "정보보호학과 학생", description = "정보보호 · 웹 개발 · 백엔드", links }: {
+export default function Header({ signedIn = false, isAdmin = false, name = "최보원", subtitle = "정보보호학과 학생", description = "정보보호 · 웹 개발 · 백엔드", links }: {
   links?: { github: string; blog: string; email?: string }; signedIn?: boolean; isAdmin?: boolean; name?: string; imageSrc?: string; subtitle?: string; description?: string;
 }) {
   const pathname = usePathname();
@@ -64,14 +63,15 @@ export default function Header({ signedIn = false, isAdmin = false, name = "최�
     <aside ref={panel} id="portfolio-sidebar" className={`portfolio-sidebar ${open ? "is-open" : ""}`} inert={mobile && !open} role={mobile && open ? "dialog" : undefined} aria-modal={mobile && open ? true : undefined} aria-label="포트폴리오 탐색">
       <button type="button" className="sidebar-close" onClick={close} aria-label="메뉴 닫기"><NavIcon name="close" /></button>
       <div className="sidebar-profile">
-        <Link href="/about" onClick={close} className="sidebar-avatar" aria-label={`${name} 자기소개`}><Image src={imageSrc || portrait} alt={`${name} 프로필 사진`} fill unoptimized={Boolean(imageSrc)} sizes="120px" className="object-cover" /></Link>
+        <Link href="/about" onClick={close} className="sidebar-avatar sidebar-avatar-icon" aria-label={`${name} 자기소개`}><NavIcon name="about" /></Link>
         <Link href="/" onClick={close} className="sidebar-name">{name}</Link>
         <p className="sidebar-subtitle">{subtitle}</p>
-        <p>{description}</p>
+        <p className="break-keep">{presentInterestSummary(description)}</p>
         <div className="sidebar-social">{quickLinks.map(link => <a key={link.label} href={(link.icon === "github" ? links?.github : links?.blog) || link.href} target="_blank" rel="noreferrer" aria-label={`${link.label} (새 탭)`}><NavIcon name={link.icon} /><span className="sr-only">{link.label}</span></a>)}</div>
       </div>
       <nav aria-label="주요 메뉴"><ul className="sidebar-navigation">{mainNavigation.map(item => <li key={item.href}><Link href={item.href} onClick={close} aria-current={isNavigationActive(pathname, item.href) ? "page" : undefined}><NavIcon name={item.icon} /><span>{item.label}</span></Link></li>)}</ul></nav>
       <div className="sidebar-bottom">
+        <Link href="/bookmarks" onClick={close} className="sidebar-bookmarks" aria-current={isNavigationActive(pathname, "/bookmarks") ? "page" : undefined}><NavIcon name="bookmark" /> 북마크</Link>
         <Link href="/notices" onClick={close} aria-current={isNavigationActive(pathname, "/notices") ? "page" : undefined}>공지사항</Link>
         <div className="sidebar-account" aria-label="계정 메뉴">
           {signedIn ? <><Link href="/mypage" onClick={close}>마이페이지</Link><Link href={isAdmin ? "/admin" : "/mypage/contacts"} onClick={close} aria-current={isNavigationActive(pathname, isAdmin ? "/admin" : "/mypage/contacts") ? "page" : undefined}>{isAdmin ? "관리자 페이지" : "내 문의"}</Link><form action={logoutAction}><FormSubmitButton pendingText="로그아웃 중...">로그아웃</FormSubmitButton></form></> : <><Link href="/login" onClick={close} aria-current={pathname === "/login" ? "page" : undefined}>로그인</Link><Link href="/signup" onClick={close} aria-current={pathname === "/signup" ? "page" : undefined}>회원가입</Link></>}

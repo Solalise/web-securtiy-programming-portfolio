@@ -6,7 +6,6 @@ import {
   getContactStatusLabel,
 } from "@/data/contact";
 import { getPublicContacts } from "@/lib/contacts";
-import { quickLinks } from "@/data/site";
 
 export const metadata: Metadata = {
   title: contactPageContent.title,
@@ -52,7 +51,6 @@ export default async function ContactPage({
         </Link>
       </div>
 
-      <div className="contact-links">{quickLinks.map(link => <a key={link.label} href={link.href} target="_blank" rel="noreferrer"><div><strong>{link.label}</strong><span>{link.href.replace("https://", "")}</span></div></a>)}</div>
       <form action="/contact" method="get" className="mt-10 flex flex-col gap-3 border-y border-zinc-200 py-5 sm:mt-12 sm:flex-row">
         <label htmlFor="contact-search" className="sr-only">문의 검색</label>
         <input

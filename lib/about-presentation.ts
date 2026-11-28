@@ -2,6 +2,28 @@ import type { Project } from "../types/project";
 import type { Experience } from "../types/experience";
 import type { GrowthEvent, GrowthTimelineItem } from "../types/growth";
 
+export function presentInterestSummary(value: string): string {
+  return value.trim() === "웹 보안 / 백엔드 개발 / 취약점 분석" ? "웹 보안 / 취약점 분석 / 시큐어 코딩" : value;
+}
+
+export function presentProfileParagraph(value: string): string {
+  const previous = "기능 구현에 그치지 않고 웹 애플리케이션의 동작 구조와 보안 문제의 원인을 이해하는 개발자를 목표로 합니다.";
+  return value.replace(/\s/g, "") === previous.replace(/\s/g, "")
+    ? "여러 보안 방법을 배우고 실습하며, 취약점이 발생하는 원인과 동작 방식을 분석하고 적절한 대응 방법을 익히고자 합니다."
+    : value;
+}
+
+export function presentProfileParagraphs(paragraphs: string[]): string[] {
+  const result: string[] = [];
+  for (let index = 0; index < paragraphs.length; index++) {
+    const joined = paragraphs.slice(index, index + 2).join(" ");
+    const replacement = presentProfileParagraph(joined);
+    if (replacement !== joined) { result.push(replacement); index++; }
+    else result.push(presentProfileParagraph(paragraphs[index]));
+  }
+  return result;
+}
+
 export const aboutSkillCategories = ["Frontend", "Backend / Database", "Authentication / Security", "Tools"] as const;
 type SkillCategory = typeof aboutSkillCategories[number];
 export type AboutSkill = { name: string; category: SkillCategory; status: string; references: { title: string; href: string; kind: string }[] };

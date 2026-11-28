@@ -86,6 +86,7 @@ export default async function ContactDetailPage({
       </header>
 
       <section className="min-h-52 border-b border-zinc-200 py-10" aria-labelledby="question-title">
+        {contact.customProjectName ? <div className="mb-6 rounded-lg bg-zinc-50 p-4 text-sm"><p className="font-semibold">관련 문의 대상 · 직접 입력</p><p className="mt-2 whitespace-pre-wrap">{contact.customProjectName}</p></div> : null}
         {contact.projectSnapshot ? <div className="mb-6 rounded-lg bg-zinc-50 p-4 text-sm"><p className="font-semibold">관련 프로젝트 · 작성 당시 정보</p><p className="mt-2">{contact.projectSnapshot.title} · {contact.projectSnapshot.category}</p></div> : null}
         <h2 id="question-title" className="text-lg font-bold text-zinc-950">문의 내용</h2>
         <p className="mt-5 whitespace-pre-wrap break-words text-sm leading-8 text-zinc-700 sm:text-base">{contact.content}</p>

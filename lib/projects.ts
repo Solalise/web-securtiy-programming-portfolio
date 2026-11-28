@@ -10,6 +10,7 @@ import ProjectModel, { type ProjectDocument } from "@/models/Project";
 import type { Project } from "@/types/project";
 import { isSafeUrl, parseCaseStudy } from "@/lib/case-study";
 import { adminQuery, type AdminParams } from "@/lib/admin-query";
+import { presentReviewedProject } from "@/lib/project-study";
 
 export type ProjectInput = Omit<Project, "id" | "status" | "createdAt"> & {
   slug: string;
@@ -79,7 +80,7 @@ export async function getProjects(): Promise<Project[]> {
 
   const projects = await ProjectModel.find({ published: { $ne: false } }).sort({ _id: 1 }).exec();
 
-  return projects.map(toProject);
+  return projects.map(document => presentReviewedProject(toProject(document)));
 }
 
 export async function getLatestProjects(limit = 3): Promise<Project[]> {
@@ -91,14 +92,14 @@ export async function getLatestProjects(limit = 3): Promise<Project[]> {
     .limit(limit)
     .exec();
 
-  return projects.map(toProject);
+  return projects.map(document => presentReviewedProject(toProject(document)));
 }
 
 export async function getShowcaseProjects(limit = 3): Promise<Project[]> {
   await connection();
   await connectDB();
   const projects = await ProjectModel.find({ published: { $ne: false } }).sort({ featured: -1, createdAt: -1, _id: -1 }).limit(limit).exec();
-  return projects.map(toProject);
+  return projects.map(document => presentReviewedProject(toProject(document)));
 }
 
 export async function getAdminProjects(params: AdminParams = {}): Promise<AdminProject[]> {
@@ -119,7 +120,7 @@ export const getProject = cache(
 
     const project = await ProjectModel.findOne({ slug, published: { $ne: false } }).exec();
     if (!project) await recordSecurityEvent({ code: "resource_access_denied", operation: "project.read", resourceId: slug });
-    return project ? toProject(project) : null;
+    return project ? presentReviewedProject(toProject(project)) : null;
   },
 );
 

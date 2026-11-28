@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 import {
@@ -20,6 +20,7 @@ const initialContactFormState: ContactFormState = {
 export default function ContactForm({ signedIn = false, projects = [], initialName = "", initialEmail = "" }: {
   signedIn?: boolean; projects?: { id: string; title: string }[]; initialName?: string; initialEmail?: string;
 }) {
+  const [projectSelection, setProjectSelection] = useState("");
   const [state, formAction, isPending] = useActionState(
     submitContactAction,
     initialContactFormState,
@@ -96,10 +97,12 @@ export default function ContactForm({ signedIn = false, projects = [], initialNa
 
         <div className="sm:col-span-2">
           <label htmlFor="projectId" className="text-sm font-semibold text-zinc-800">관련 프로젝트 (선택)</label>
-          <select id="projectId" name="projectId" className={inputClassName} aria-invalid={Boolean(state.fieldErrors?.projectId)} aria-describedby={state.fieldErrors?.projectId ? "project-error" : undefined}>
+          <select id="projectId" name="projectId" value={projectSelection} onChange={event => setProjectSelection(event.target.value)} className={inputClassName} aria-invalid={Boolean(state.fieldErrors?.projectId)} aria-describedby={state.fieldErrors?.projectId ? "project-error" : undefined}>
             <option value="">일반 문의</option>
+            <option value="other">기타(직접 입력)</option>
             {projects.map(project => <option key={project.id} value={project.id}>{project.title}</option>)}
           </select>
+          {projectSelection === "other" ? <div className="mt-4"><label htmlFor="customProjectName" className="text-sm font-semibold text-zinc-800">프로젝트 또는 문의 대상 이름</label><input id="customProjectName" name="customProjectName" required maxLength={120} placeholder="직접 입력해 주세요" className={inputClassName} /></div> : null}
           {state.fieldErrors?.projectId ? <p id="project-error" className="mt-2 text-sm text-red-600">{state.fieldErrors.projectId}</p> : null}
         </div>
         <div className="sm:col-span-2">
@@ -134,9 +137,9 @@ export default function ContactForm({ signedIn = false, projects = [], initialNa
           <p id="password-hint" className="mt-2 text-xs leading-5 text-zinc-500">
             비밀글 열람과 작성글 수정·삭제에 사용합니다. 8자 이상 입력해 주세요.
           </p>
-        </FormField> : <p className="self-center text-sm text-zinc-600">로그인 계정으로 문의를 관리합니다. 별도 비밀번호가 필요하지 않습니다.</p>}
+        </FormField> : null}
 
-        <label className="flex items-center gap-3 self-end pb-3 text-sm font-semibold text-zinc-800">
+        <label className={`flex items-center gap-3 text-sm font-semibold text-zinc-800 ${signedIn ? "sm:col-span-2" : "self-end pb-3"}`}>
           <input
             name="isPrivate"
             type="checkbox"

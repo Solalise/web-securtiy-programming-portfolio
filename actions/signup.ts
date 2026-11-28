@@ -17,7 +17,7 @@ export async function signupAction(_previous: SignupState, data: FormData): Prom
   const errors: NonNullable<SignupState["fieldErrors"]> = {};
   if (!isNickname(name)) errors.name = "닉네임은 문자·숫자·공백·밑줄·하이픈으로 2~30자 입력해 주세요.";
   if (!isEmail(email)) errors.email = "올바른 이메일을 254자 이내로 입력해 주세요.";
-  if (!isSignupPassword(password)) errors.password = "비밀번호는 12자 이상, UTF-8 기준 72바이트 이하로 입력해 주세요.";
+  if (!isSignupPassword(password)) errors.password = "비밀번호는 9자 이상 입력해 주세요. 너무 긴 비밀번호는 사용할 수 없습니다.";
   if (typeof confirm !== "string" || password !== confirm) errors.confirmPassword = "비밀번호 확인이 일치하지 않습니다.";
   if (Object.keys(errors).length || typeof password !== "string") return { message: "입력 내용을 확인해 주세요.", fieldErrors: errors };
   if (!(await consumeSignupAttempt(email, await headers()))) return { message: "가입 요청이 너무 많습니다. 15분 후 다시 시도해 주세요." };

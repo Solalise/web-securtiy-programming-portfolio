@@ -69,6 +69,7 @@ export async function submitContactAction(
   const privacyAccepted = formData.get("privacy") === "on";
   const rawProject = formData.get("projectId");
   const projectId = typeof rawProject === "string" ? rawProject.trim() : "";
+  const customProjectName = projectId === "other" ? getText(formData, "customProjectName") : "";
   const fieldErrors: ContactFormState["fieldErrors"] = {};
 
   if (!name || name.length > 50) fieldErrors.name = "이름을 50자 이내로 입력해 주세요.";
@@ -82,7 +83,9 @@ export async function submitContactAction(
     fieldErrors.password = "비밀번호는 8자 이상 72바이트 이하로 입력해 주세요.";
   }
   if (!privacyAccepted) fieldErrors.privacy = "개인정보 수집 및 이용에 동의해 주세요.";
-  if ((rawProject !== null && typeof rawProject !== "string") || (projectId && !isObjectId(projectId))) fieldErrors.projectId = "프로젝트를 다시 선택해 주세요.";
+  if ((rawProject !== null && typeof rawProject !== "string") || (projectId && projectId !== "other" && !isObjectId(projectId))) fieldErrors.projectId = "프로젝트를 다시 선택해 주세요.";
+
+  if (projectId === "other" && (!customProjectName || customProjectName.length > 120)) fieldErrors.projectId = "프로젝트 또는 문의 대상 이름을 120자 이내로 입력해 주세요.";
 
   if (Object.keys(fieldErrors).length > 0) {
     return { status: "error", message: "입력 내용을 확인해 주세요.", fieldErrors };
@@ -108,7 +111,8 @@ export async function submitContactAction(
       content,
       isPrivate,
       password,
-      projectId: projectId || undefined,
+      projectId: projectId && projectId !== "other" ? projectId : undefined,
+      ...(projectId === "other" ? { customProjectName } : {}),
     });
   } catch (error: unknown) {
     if (error instanceof InvalidContactProjectError) return { status: "error", message: "선택한 프로젝트를 찾을 수 없습니다.", fieldErrors: { projectId: "프로젝트를 다시 선택해 주세요." } };

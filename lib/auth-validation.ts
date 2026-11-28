@@ -7,7 +7,7 @@ export function isEmail(value: string): boolean {
 }
 
 export function isSignupPassword(value: unknown): value is string {
-  return typeof value === "string" && value.length >= 12 && Buffer.byteLength(value, "utf8") <= 72;
+  return typeof value === "string" && value.length >= 9 && Buffer.byteLength(value, "utf8") <= 72;
 }
 
 export function isNickname(value: string): boolean {
