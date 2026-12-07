@@ -20,11 +20,13 @@
     "audit:development": "node scripts/audit-dependencies.cjs development",
     "admin:check": "node scripts/check-admin.mjs",
     "admin:create": "node scripts/create-admin.mjs",
-    "growth:seed": "node scripts/seed-growth-anchors.mjs"
+    "growth:seed": "node scripts/seed-growth-anchors.mjs",
+    "presentation:preview": "node scripts/finalize-presentation-data.mjs",
+    "presentation:prepare": "node scripts/finalize-presentation-data.mjs --apply"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
-    "mongoose": "9.11.4",
+    "mongoose": "9.13.2",
     "next": "16.4.6",
     "next-auth": "^5.0.0-beta.32",
     "react": "19.2.8",

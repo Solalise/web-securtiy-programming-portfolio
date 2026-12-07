@@ -98,8 +98,12 @@ export async function getLatestProjects(limit = 3): Promise<Project[]> {
 export async function getShowcaseProjects(limit = 3): Promise<Project[]> {
   await connection();
   await connectDB();
-  const projects = await ProjectModel.find({ published: { $ne: false } }).sort({ featured: -1, createdAt: -1, _id: -1 }).limit(limit).exec();
-  return projects.map(document => presentReviewedProject(toProject(document)));
+  const [portfolio, projects] = await Promise.all([
+    ProjectModel.findOne({ slug: "portfolio", published: { $ne: false } }).exec(),
+    ProjectModel.find({ published: { $ne: false } }).sort({ featured: -1, createdAt: -1, _id: -1 }).limit(limit).exec(),
+  ]);
+  const selected = portfolio ? [portfolio, ...projects.filter(project => project.slug !== portfolio.slug)] : projects;
+  return selected.slice(0, limit).map(document => presentReviewedProject(toProject(document)));
 }
 
 export async function getAdminProjects(params: AdminParams = {}): Promise<AdminProject[]> {

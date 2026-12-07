@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { requireAdmin } from "@/lib/require-admin";
 import AdminShell from "@/components/AdminShell";
 import "./admin.css";
+import "./enhancements.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false } };

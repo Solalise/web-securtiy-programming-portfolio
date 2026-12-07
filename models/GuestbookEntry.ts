@@ -1,6 +1,7 @@
 import { model, models, Schema, type InferSchemaType } from "mongoose";
 
 const guestbookSchema = new Schema({
+  isExample: { type: Boolean, default: false, immutable: true },
   authorId: { type: String, required: true, immutable: true, match: /^(?:member:)?[a-f0-9]{24}$/i },
   authorName: { type: String, required: true, immutable: true, trim: true, maxlength: 80 },
   body: { type: String, required: true, trim: true, minlength: 1, maxlength: 500 },

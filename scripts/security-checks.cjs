@@ -8,7 +8,8 @@ const ts = require('typescript');
 
 // Transpile real application modules, injecting DB/auth boundaries to avoid live writes.
 function load(relative, mocks = {}) {
-  const filename = path.resolve(__dirname, '..', relative);
+  let filename = path.resolve(__dirname, '..', relative);
+  if (!fs.existsSync(filename) && filename.endsWith('.ts') && fs.existsSync(filename + 'x')) filename += 'x';
   const instance = new Module(filename, module);
   instance.filename = filename;
   instance.paths = Module._nodeModulePaths(path.dirname(filename));
@@ -2191,6 +2192,44 @@ test('public guestbook filters hidden rows in DB, returns bounded pages and DTOs
   assert.ok(fixture.state.queries.every(query => query.filter.status === 'visible' && query.limit === 10));
   const json = JSON.stringify(first); for (const secret of ['HIDDEN SECRET', 'SECRET EMAIL', 'SECRET HASH', 'authorId']) assert.ok(!json.includes(secret));
   assert.equal(first.items[0].status, undefined);
+});
+
+test('presentation guestbook stays in normal pagination, is labelled, and never grants an owner edit control', async () => {
+  const actual = guestbookRecord();
+  const example = guestbookRecord({ _id: otherUserId, isExample: true, authorName: 'Presentation visitor' });
+  const fixture = guestbookRepository([actual, example]);
+  const result = await fixture.service.getPublicGuestbook();
+  assert.equal(result.total, 2);
+  assert.equal(result.items.find(item => item.id === testCommentId).isExample, false);
+  const item = result.items.find(item => item.id === otherUserId);
+  assert.equal(item.isExample, true); assert.equal(item.canManage, false);
+  const React = require('react'), { renderToStaticMarkup } = require('react-dom/server');
+  const { default: Card } = load('components/GuestbookEntryCard.tsx', { '@/actions/guestbook': {} });
+  const html = renderToStaticMarkup(React.createElement(Card, { entry: item, editable: true }));
+  assert.ok(html.includes('발표용')); assert.ok(!html.includes('내 글 수정'));
+  fixture.state.session = adminSession;
+  await fixture.service.setGuestbookVisibility(otherUserId, 'hidden');
+  assert.equal((await fixture.service.getPublicGuestbook()).total, 1);
+  assert.equal(actual.body, 'A genuine visit');
+});
+
+test('showcase prioritizes the current portfolio, deduplicates it and never revives a private portfolio', async () => {
+  const source = load('data/projects.ts').projects;
+  const doc = (slug, n) => ({ ...source.find(item => item.id === slug), _id: String(n).padStart(24, '0'), slug, createdAt: new Date(0), updatedAt: new Date(0) });
+  const portfolio = doc('portfolio', 1), repo = doc('repotutor', 2), travel = doc('travelguard', 3);
+  let visible = true;
+  const service = load('lib/projects.ts', {
+    '@/lib/mongodb': { connectDB: async () => {} }, 'next/server': { connection: async () => {} },
+    '@/lib/require-admin': { requireAdmin: async () => adminSession },
+    '@/models/Project': {
+      findOne: filter => { assert.equal(filter.published.$ne, false); return { exec: async () => visible ? portfolio : null }; },
+      find: filter => { assert.equal(filter.published.$ne, false); const chain = { sort: () => chain, limit: () => chain, exec: async () => visible ? [repo, portfolio, travel] : [repo, travel] }; return chain; },
+    },
+  });
+  const result = await service.getShowcaseProjects();
+  assert.deepEqual(result.map(item => item.id), ['portfolio', 'repotutor', 'travelguard']);
+  visible = false;
+  assert.equal((await service.getShowcaseProjects()).some(item => item.id === 'portfolio'), false);
 });
 
 test('own guestbook list derives ownership from verified session, includes hidden state and cannot accept a different owner', async () => {

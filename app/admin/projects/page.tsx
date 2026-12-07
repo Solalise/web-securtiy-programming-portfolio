@@ -1,3 +1,4 @@
+import AdminBadge from "@/components/AdminBadge";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminSearch } from "@/components/AdminListTools";
@@ -55,7 +56,7 @@ export default async function AdminProjectsPage({ searchParams }: { searchParams
                 className="grid gap-4 px-5 py-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_7rem_5rem_auto] lg:items-center lg:px-6"
               >
                 <div>
-                  <p className="font-semibold text-zinc-950">{project.title}</p><p className="admin-muted">{project.published === false ? "비공개" : "공개"} · 생성 {project.createdAt?.slice(0,10)} · 수정 {project.updatedAt?.slice(0,10)}</p>
+                  <p className="font-semibold text-zinc-950">{project.title}</p><p className="admin-muted"><AdminBadge tone={project.published === false ? "neutral" : "success"}>{project.published === false ? "비공개" : "공개"}</AdminBadge> · 생성 {project.createdAt?.slice(0,10)} · 수정 {project.updatedAt?.slice(0,10)}</p>
                   <Link
                     href={`/projects/${project.id}`}
                     className="mt-1 inline-block text-xs text-zinc-500 transition-colors hover:text-blue-600"
@@ -65,7 +66,7 @@ export default async function AdminProjectsPage({ searchParams }: { searchParams
                 </div>
                 <AdminValue label="Slug" value={project.id} mono />
                 <AdminValue label="카테고리" value={project.category} />
-                <AdminValue label="상태" value={project.status} />
+                <AdminBadge tone={project.status.includes("완료") ? "success" : "info"}>{project.status}</AdminBadge>
                 <AdminValue label="추천" value={project.featured ? "예" : "아니오"} />
                 <div className="flex gap-2 lg:justify-end">
                   <Link

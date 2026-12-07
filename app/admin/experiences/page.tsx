@@ -1,3 +1,4 @@
+import AdminBadge from "@/components/AdminBadge";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminSearch } from "@/components/AdminListTools";
@@ -29,7 +30,7 @@ export default async function AdminExperiencesPage({ searchParams }: { searchPar
         <ul className="mt-10 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
           {experiences.map((experience) => (
             <li key={experience.databaseId} className="grid min-w-0 gap-4 px-5 py-5 md:grid-cols-[minmax(0,1fr)_8rem_5rem_auto] md:items-center md:px-6">
-              <div className="min-w-0"><p className="break-words font-bold text-slate-950">{experience.title}</p><p className="admin-muted">{experience.published === false ? "비공개" : "공개"} · 생성 {experience.createdAt?.slice(0,10)} · 수정 {experience.updatedAt?.slice(0,10)}</p><p className="mt-1 line-clamp-1 text-xs text-slate-500">{experience.summary}</p></div>
+              <div className="min-w-0"><p className="break-words font-bold text-slate-950">{experience.title}</p><p className="admin-muted"><AdminBadge tone={experience.published === false ? "neutral" : "success"}>{experience.published === false ? "비공개" : "공개"}</AdminBadge> <AdminBadge tone={experience.status === "completed" ? "success" : "info"}>{experience.status === "completed" ? "완료" : "진행 중"}</AdminBadge> · 생성 {experience.createdAt?.slice(0,10)} · 수정 {experience.updatedAt?.slice(0,10)}</p><p className="mt-1 line-clamp-1 text-xs text-slate-500">{experience.summary}</p></div>
               <span className="text-sm text-slate-600">{getExperienceCategoryShortLabel(experience.category)}</span>
               <span className="text-sm font-semibold text-slate-600">{experience.featured ? "대표" : "일반"}</span>
               <div className="flex gap-2 md:justify-end">

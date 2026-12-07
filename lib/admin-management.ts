@@ -13,6 +13,18 @@ import Experience from "@/models/Experience";
 import Post from "@/models/Post";
 import GuestbookEntry from "@/models/GuestbookEntry";
 
+export async function getCommunityDataCounts() {
+  await requireAdmin();
+  await connectDB();
+  const [guestbookReal, guestbookExamples, noticesReal, noticesDefault] = await Promise.all([
+    GuestbookEntry.countDocuments({ isExample: { $ne: true } }),
+    GuestbookEntry.countDocuments({ isExample: true }),
+    Notice.countDocuments({ isDefault: { $ne: true } }),
+    Notice.countDocuments({ isDefault: true }),
+  ]);
+  return { guestbookReal, guestbookExamples, noticesReal, noticesDefault };
+}
+
 export async function getAdminMembers(params: AdminParams) {
   await requireAdmin();
   const query = adminQuery(params);
@@ -67,8 +79,8 @@ export async function getAdminNotices(params: AdminParams) {
   await connectDB();
   const total = await Notice.countDocuments(filter);
   const pages = Math.max(1, Math.ceil(total / query.size)), page = Math.min(query.page, pages);
-  const docs = await Notice.find(filter).select({ title: 1, content: 1, createdAt: 1, updatedAt: 1 }).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * query.size).limit(query.size).lean().exec();
-  return { q: query.q, total, pages, page, items: docs.map(doc => ({ id: doc._id.toString(), title: String(doc.title), content: String(doc.content), createdAt: doc.createdAt.toISOString(), updatedAt: doc.updatedAt.toISOString() })) };
+  const docs = await Notice.find(filter).select({ title: 1, content: 1, isDefault: 1, createdAt: 1, updatedAt: 1 }).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * query.size).limit(query.size).lean().exec();
+  return { q: query.q, total, pages, page, items: docs.map(doc => ({ id: doc._id.toString(), title: String(doc.title), content: String(doc.content), isDefault: doc.isDefault === true, createdAt: doc.createdAt.toISOString(), updatedAt: doc.updatedAt.toISOString() })) };
 }
 export async function getAdminContactPage(params: AdminParams) {
   await requireAdmin();

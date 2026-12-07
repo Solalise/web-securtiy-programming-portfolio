@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
 import { getNotices } from "@/lib/notices";
-import { welcomeNotices } from "@/data/community-content";
 
 export const metadata: Metadata = {
   title: "공지사항",
@@ -11,8 +10,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function NoticesPage() {
-  const savedNotices = await getNotices();
-  const notices = savedNotices.length ? savedNotices : welcomeNotices;
+  const notices = await getNotices();
 
   return (
     <section className="py-16 sm:py-24">

@@ -2,6 +2,7 @@ import { Schema, model, models, type InferSchemaType } from "mongoose";
 
 const noticeSchema = new Schema(
   {
+    isDefault: { type: Boolean, default: false, immutable: true },
     title: {
       maxlength: 160,
       type: String,

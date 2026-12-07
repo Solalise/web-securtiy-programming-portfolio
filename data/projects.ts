@@ -1,3 +1,4 @@
+import { portfolioRelease } from "@/data/portfolio-release";
 import type { Project } from "@/types/project";
 
 // MongoDB가 비어 있을 때 한 번 등록되는 초기 프로젝트 데이터입니다. 운영 중 수정은 관리자 페이지를 사용하세요.
@@ -125,37 +126,14 @@ export const projects: Project[] = [
   },
   {
     id: "portfolio",
-    title: "포트폴리오",
-    summary:
-      "기존 정적 포트폴리오를 Next.js·TypeScript·MongoDB 기반으로 개편한 개인 포트폴리오입니다.",
     category: "Web / Portfolio",
-    techStack: ["Next.js", "TypeScript", "MongoDB", "Mongoose", "Auth.js", "Tailwind CSS"],
+    techStack: ["Next.js", "React", "TypeScript", "MongoDB", "Mongoose", "Auth.js", "bcryptjs", "Tailwind CSS"],
     thumbnail: "/images/projects/portfolio.png",
-    overview:
-      "기존 HTML/CSS/JavaScript 기반 정적 포트폴리오를 Next.js와 TypeScript 기반의 동적 포트폴리오로 확장하는 프로젝트입니다.",
-    problem:
-      "기존 포트폴리오는 localStorage 중심의 정적 구조여서 프로젝트나 학습 기록을 체계적으로 관리하기 어려웠습니다.",
-    features: [
-      "MongoDB 기반 프로젝트·실습 기록 관리",
-      "프로젝트 목록과 상세 페이지",
-      "Experience & Labs 기록",
-      "Q&A 문의 게시판",
-      "관리자 로그인",
-      "관리자 콘텐츠 관리",
-    ],
-    role: "전체 기획, UI 설계, 프론트엔드 및 백엔드 구현을 직접 진행합니다.",
-    troubleshooting:
-      "정적 localStorage 구조를 MongoDB 데이터 모델로 이전하고, DNS 연결 오류를 분석해 데이터베이스 연결 방식을 정리했습니다.",
-    learned: [
-      "Next.js App Router",
-      "TypeScript 기반 컴포넌트 설계",
-      "MongoDB 연동",
-      "관리자 인증 및 CRUD 설계",
-    ],
-    period: "2026",
+    problem: "정적 사이트의 콘텐츠를 관리 화면에서 수정하고, 계정별 권한과 소유권을 검증하는 웹 서비스가 필요했습니다.",
+    troubleshooting: "MongoDB 연결과 계정 식별자 충돌, 비공개 문의 접근 제어를 점검하고, 검사 과정에서 운영 DB에 접근하지 않도록 별도의 검증 실행기를 구성했습니다.",
+    learned: ["App Router와 서버 데이터 처리", "인증·인가·소유권 검사의 차이", "MongoDB 데이터 모델 설계", "보안 회귀 테스트와 배포 자동화"],
     teamSize: "개인 프로젝트",
-    status: "진행중",
-    featured: true,
+    ...portfolioRelease,
   },
   {
     id: "portfolio-semester1",
@@ -275,7 +253,7 @@ export function getProjectStatusLabel(project: Pick<Project, "id" | "status">): 
   const statusByProjectId: Record<string, string> = {
     "web-server-security": "진행중",
     repotutor: "진행중",
-    portfolio: "진행중",
+    portfolio: "1차 개발 및 배포 완료",
     majormate: "진행중",
     "security-guide": "완료",
   };

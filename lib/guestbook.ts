@@ -23,12 +23,12 @@ export async function getGuestbookActor() {
   return { id: session.user.id, name: profile.name.trim() };
 }
 
-type EntryRecord = { _id: { toString(): string }; authorId?: string; authorName: string; body: string; status: string; reply?: string; bodyEditedAt?: Date; replyCreatedAt?: Date; replyUpdatedAt?: Date; createdAt: Date; updatedAt: Date };
-export type GuestbookItem = { id: string; authorName: string; body: string; reply?: string; bodyEditedAt?: string; replyCreatedAt?: string; replyUpdatedAt?: string; createdAt: string; updatedAt: string; canManage: boolean; status?: string };
+type EntryRecord = { _id: { toString(): string }; isExample?: boolean; authorId?: string; authorName: string; body: string; status: string; reply?: string; bodyEditedAt?: Date; replyCreatedAt?: Date; replyUpdatedAt?: Date; createdAt: Date; updatedAt: Date };
+export type GuestbookItem = { id: string; isExample?: boolean; authorName: string; body: string; reply?: string; bodyEditedAt?: string; replyCreatedAt?: string; replyUpdatedAt?: string; createdAt: string; updatedAt: string; canManage: boolean; status?: string };
 function serialize(doc: EntryRecord, viewerId?: string, includeStatus = false): GuestbookItem {
-  return { id: doc._id.toString(), authorName: doc.authorName, body: doc.body, reply: doc.reply || undefined, bodyEditedAt: doc.bodyEditedAt?.toISOString(), replyCreatedAt: doc.replyCreatedAt?.toISOString(), replyUpdatedAt: doc.replyUpdatedAt?.toISOString(), createdAt: doc.createdAt.toISOString(), updatedAt: doc.updatedAt.toISOString(), canManage: Boolean(viewerId && doc.authorId === viewerId), ...(includeStatus ? { status: doc.status } : {}) };
+  return { id: doc._id.toString(), isExample: doc.isExample === true, authorName: doc.authorName, body: doc.body, reply: doc.reply || undefined, bodyEditedAt: doc.bodyEditedAt?.toISOString(), replyCreatedAt: doc.replyCreatedAt?.toISOString(), replyUpdatedAt: doc.replyUpdatedAt?.toISOString(), createdAt: doc.createdAt.toISOString(), updatedAt: doc.updatedAt.toISOString(), canManage: Boolean(!doc.isExample && viewerId && doc.authorId === viewerId), ...(includeStatus ? { status: doc.status } : {}) };
 }
-const projection = { authorId: 1, authorName: 1, body: 1, status: 1, reply: 1, bodyEditedAt: 1, replyCreatedAt: 1, replyUpdatedAt: 1, createdAt: 1, updatedAt: 1 };
+const projection = { isExample: 1, authorId: 1, authorName: 1, body: 1, status: 1, reply: 1, bodyEditedAt: 1, replyCreatedAt: 1, replyUpdatedAt: 1, createdAt: 1, updatedAt: 1 };
 async function listEntries(params: GuestbookParams, filter: Record<string, unknown>, viewerId?: string, admin = false, own = false) {
   const query = guestbookQuery(params, admin);
   const where = { ...filter, ...(admin && query.status ? { status: query.status } : {}), ...(admin && query.reply ? { hasReply: query.reply === "yes" } : {}), ...(query.regex ? { $or: [{ authorName: query.regex }, { body: query.regex }] } : {}) };

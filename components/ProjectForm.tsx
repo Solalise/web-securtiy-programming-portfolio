@@ -1,3 +1,4 @@
+import AdminFormSection from "@/components/AdminFormSection";
 import Link from "next/link";
 
 import { createProjectAction, updateProjectAction } from "@/actions/projects";
@@ -65,7 +66,7 @@ export default function ProjectForm({
         </p>
       )}
 
-      <fieldset className="grid gap-6 rounded-xl border border-zinc-200 bg-white p-6 sm:grid-cols-2 sm:p-8">
+      <AdminFormSection title="기본 정보"><fieldset className="grid gap-6 rounded-xl border border-zinc-200 bg-white p-6 sm:grid-cols-2 sm:p-8">
         <legend className="px-2 text-lg font-bold text-zinc-950">기본 정보</legend>
         <FormField label="제목" name="title">
           <input
@@ -135,9 +136,9 @@ export default function ProjectForm({
             defaultValue={project?.thumbnail}
           />
         </FormField>
-      </fieldset>
+      </fieldset></AdminFormSection>
 
-      <fieldset className="space-y-6 rounded-xl border border-zinc-200 bg-white p-6 sm:p-8">
+      <AdminFormSection title="프로젝트 상세"><fieldset className="space-y-6 rounded-xl border border-zinc-200 bg-white p-6 sm:p-8">
         <legend className="px-2 text-lg font-bold text-zinc-950">프로젝트 상세</legend>
         <FormField label="개요" name="overview">
           <textarea className={textareaClassName} id="overview" name="overview" rows={5} defaultValue={project?.overview} />
@@ -157,9 +158,9 @@ export default function ProjectForm({
         <FormField label="배운 점" name="learned" hint="쉼표 또는 줄바꿈으로 구분">
           <textarea className={textareaClassName} id="learned" name="learned" rows={5} defaultValue={project?.learned.join("\n")} />
         </FormField>
-      </fieldset>
+      </fieldset></AdminFormSection>
 
-      <fieldset className="grid gap-6 rounded-xl border border-zinc-200 bg-white p-6 sm:grid-cols-2 sm:p-8">
+      <AdminFormSection title="링크 및 부가 정보"><fieldset className="grid gap-6 rounded-xl border border-zinc-200 bg-white p-6 sm:grid-cols-2 sm:p-8">
         <legend className="px-2 text-lg font-bold text-zinc-950">링크 및 부가 정보</legend>
         <FormField label="GitHub URL" name="githubUrl">
           <input className={inputClassName} id="githubUrl" name="githubUrl" type="url" defaultValue={project?.githubUrl} />
@@ -182,10 +183,10 @@ export default function ProjectForm({
           />
           홈 추천 프로젝트로 표시
         </label>
-      </fieldset>
+      </fieldset></AdminFormSection>
 
-      <CaseStudyEditor initial={project ?? {}} />
-      <div className="flex flex-wrap justify-end gap-3">
+      <AdminFormSection title="케이스 스터디"><CaseStudyEditor initial={project ?? {}} /></AdminFormSection>
+      <div className="admin-form-actions">
         <Link
           href="/admin/projects"
           className="inline-flex min-h-11 items-center justify-center rounded-lg border border-zinc-300 bg-white px-5 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-50"

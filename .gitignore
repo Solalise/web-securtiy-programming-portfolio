@@ -12,6 +12,8 @@
 
 # testing
 /coverage
+/.npm-task-cache/
+/.local-finalization-backups/
 
 # next.js
 /.next/

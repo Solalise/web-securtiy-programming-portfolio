@@ -5,7 +5,7 @@ import { getProjects } from "@/lib/projects";
 export async function HomeIntroduction() {
   const content = await getSiteContent().catch(() => defaultSiteContent);
   return <section id="home-intro" className="a-section home-intro">
-    <div><p className="eyebrow">ABOUT ME</p><h2 className="section-title mt-3">웹 보안에 관심을 가지고 공부중인<br /><span className="home-intro-role"><span className="home-intro-highlight">초보 개발자</span>입니다.</span></h2></div>
+    <div><p className="eyebrow">ABOUT ME</p><h2 className="section-title mt-3">웹 개발과 보안을 공부하는<br /><span className="home-intro-role"><span className="home-intro-highlight">초보 개발자</span>입니다.</span></h2></div>
     <div><p>{content.about.paragraphs[0]}</p><p className="mt-4">{content.about.securityFocus}</p><Link href="/about" className="text-link mt-4">자기소개와 성장 기록</Link></div>
   </section>;
 }
