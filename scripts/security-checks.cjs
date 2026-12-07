@@ -1116,14 +1116,41 @@ test('login/logout actions use fixed redirects and do not forward submitted role
   const actions = load('actions/auth.ts', {
     '@/auth': { signIn: async (...args) => { calls.push(args); }, signOut: async (...args) => { calls.push(args); } },
     'next-auth': { AuthError: class extends Error {} },
+    'next/headers': { cookies: async () => ({ delete: () => {} }) },
     'next/navigation': { redirect: url => { throw Error(url); } },
   });
   const form = new FormData();
   for (const [key, value] of Object.entries({ email: ' MEMBER@EXAMPLE.COM ', password: 'member-password-123', role: 'admin', redirectTo: 'https://evil.test' })) form.set(key, value);
-  await actions.loginAction(form);
-  assert.deepEqual(calls[0], ['credentials', { email: 'member@example.com', password: 'member-password-123', redirectTo: '/login' }]);
+  await assert.rejects(actions.loginAction(form), { message: '/login' });
+  assert.deepEqual(calls[0], ['credentials', { email: 'member@example.com', password: 'member-password-123', redirectTo: '/login', redirect: false }]);
   await actions.logoutAction();
   assert.deepEqual(calls[1], [{ redirectTo: '/login' }]);
+});
+
+test('login feedback warns after three consecutive failures and resets after success', async () => {
+  class AuthError extends Error {}
+  const jar = new Map();
+  let succeeds = false;
+  const actions = load('actions/auth.ts', {
+    '@/auth': { signIn: async () => { if (!succeeds) throw new AuthError(); } },
+    'next-auth': { AuthError },
+    'next/headers': { cookies: async () => ({
+      get: name => jar.has(name) ? { value: jar.get(name) } : undefined,
+      set: (name, value, options) => { assert.equal(options.httpOnly, true); assert.equal(options.maxAge, 900); jar.set(name, value); },
+      delete: name => jar.delete(name),
+    }) },
+    'next/navigation': { redirect: url => { throw Error(url); } },
+  });
+  const form = new FormData();
+  form.set('email', 'member@example.com'); form.set('password', 'incorrect');
+  for (const error of ['credentials', 'credentials', 'repeated', 'repeated']) {
+    await assert.rejects(actions.loginAction(form), { message: `/login?error=${error}` });
+  }
+  succeeds = true;
+  await assert.rejects(actions.loginAction(form), { message: '/login' });
+  assert.equal(jar.size, 0);
+  succeeds = false;
+  await assert.rejects(actions.loginAction(form), { message: '/login?error=credentials' });
 });
 
 test('member comment and like actions use the member namespace and retain all rate-limit gates', async () => {

@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
 
 import { getNotices } from "@/lib/notices";
+import { welcomeNotices } from "@/data/community-content";
 
 export const metadata: Metadata = {
   title: "공지사항",
-  description: "MongoDB에서 조회한 공지사항 목록입니다.",
+  description: "포트폴리오 이용 안내와 새로운 소식을 확인하세요.",
 };
 
 export const dynamic = "force-dynamic";
 
 export default async function NoticesPage() {
-  const notices = await getNotices();
+  const savedNotices = await getNotices();
+  const notices = savedNotices.length ? savedNotices : welcomeNotices;
 
   return (
     <section className="py-16 sm:py-24">

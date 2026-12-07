@@ -21,7 +21,7 @@ export default async function LoginPage({
     redirect(session.user.role === "admin" ? "/admin" : "/");
   }
 
-  const hasError = error === "credentials";
+  const hasError = error === "credentials" || error === "repeated";
 
   return (
     <section className="mx-auto max-w-md py-16 sm:py-24">
@@ -42,9 +42,10 @@ export default async function LoginPage({
         {hasError ? (
           <p
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            className="break-keep rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700"
           >
-            로그인할 수 없습니다. 이메일과 비밀번호를 확인해 주세요. 반복 시도한 경우 15분 후 다시 시도해 주세요.
+            <span className="block">이메일 또는 비밀번호를 잘못 입력했습니다.</span>
+            {error === "repeated" ? <span className="mt-1 block">3회 연속 로그인에 실패했습니다. 반복 시도로 로그인이 제한될 경우 15분 후 다시 시도해 주세요.</span> : null}
           </p>
         ) : null}
 

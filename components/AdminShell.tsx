@@ -5,7 +5,7 @@ import { useState } from "react";
 import { logoutAction } from "@/actions/auth";
 import FormSubmitButton from "@/components/FormSubmitButton";
 
-const menus = [["/admin", "대시보드"], ["/admin/content", "프로필 · 사이트"], ["/admin/portfolio", "목표 · 수상 · 자격증"], ["/admin/growth", "성장 기록"], ["/admin/projects", "프로젝트"], ["/admin/experiences", "활동 · 실습"], ["/admin/notices", "공지사항"], ["/admin/posts", "개발 로그"], ["/admin/guestbook", "방명록"], ["/admin/comments", "댓글"], ["/admin/security-events", "보안 이벤트"], ["/admin/contacts", "문의"], ["/admin/users", "일반 회원"]];
+const menus = [["/admin", "대시보드"], ["/admin/content", "프로필 · 사이트"], ["/admin/portfolio", "목표 · 수상 · 자격증"], ["/admin/growth", "성장 기록"], ["/admin/projects", "프로젝트"], ["/admin/experiences", "활동 · 실습"], ["/admin/notices", "공지사항"], ["/admin/guestbook", "방명록"], ["/admin/comments", "댓글"], ["/admin/security-events", "보안 이벤트"], ["/admin/contacts", "문의"], ["/admin/users", "일반 회원"]];
 export default function AdminShell({ name, children }: { name: string; children: React.ReactNode }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
